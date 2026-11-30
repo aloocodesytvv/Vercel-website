@@ -1,0 +1,1031 @@
+diff --git a/.gitignore b/.gitignore
+index 67aeb5b94e02dffc4e95a5354c3696bad6a69d31..f388ab9e88b2e88e4e862798d559d8ab61a05a40 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -5,5 +5,7 @@ node_modules/
+ /out/
+ # misc
+ *.tsbuildinfo
++.env
++.env.*
+ .env*.local
+ .DS_Store
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..883e69df0321da0ec70253b461b42444973befb0
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,89 @@
++# Ashen Wings
++
++Website for **Ashen Wings**, a Mobile Legends: Bang Bang esports organisation.
++Branding, player + staff recruitment, and the org promotion board — all in one
++site. Tagline: "Rise from the ashes."
++
++Live: https://ashenwings.vercel.app · https://ashenwings.giize.com
++
++## Stack
++
++- Next.js 16 + React 19 (App Router), Tailwind CSS 4, pnpm
++- Neon (Postgres, serverless) — tables are created automatically on first use
++  (`lib/db.ts` `ensureSchema()`; it runs at most once per serverless instance,
++  so the first load after idle is a little slower — that is normal on the free
++  tier, not a bug)
++- Discord webhook — every submitted form also goes to the team's Discord
++  server as an embed (`lib/discord.ts`)
++
++## Run it
++
++```bash
++pnpm install
++pnpm dev        # local dev
++pnpm build      # production build (type errors fail the build on purpose)
++```
++
++## Environment variables (Vercel → Project → Settings → Environment Variables)
++
++| Variable | What it is |
++| --- | --- |
++| `DATABASE_URL` | Neon Postgres connection string. |
++| `DISCORD_WEBHOOK_URL` | Webhook for the applications channel — form submissions land here. |
++| `ADMIN_PASSWORD` | Password for `/admin`. Long and random (20+ characters, generated, never reused anywhere else). Only the owner sets it — it is never written in the code or in chat. |
++| `ADMIN_SESSION_SECRET` | A second, different long random string. It only signs the admin session cookies — it is never typed anywhere, just pasted into Vercel. If it is not set, the session key is derived from `ADMIN_PASSWORD` instead, so the site keeps working; setting it separately is still the safer setup. |
++
++**If the admin password is ever shared or guessed, change `ADMIN_PASSWORD`
++immediately — that invalidates every admin session at once (the emergency
++kill-switch).** Admin sessions last 7 days; there is no "log out everywhere"
++button, changing the password is how you do it.
++
++## How the pieces fit
++
++- `/` — landing page (hero, featured board posts, roles, process, FAQ)
++- `/recruitment` — player and staff application forms (separate flows);
++  `/recruitment/status` — applicants check their status with tracking code + email
++- `/board` — org promotion board. Gold Featured posts sit on top, normal blue
++  below. Nothing goes live automatically — the owner reviews and approves
++  every post in `/admin` first.
++- `/partners`, `/faq`, `/contact`, `/media-kit`
++- `/admin` — dashboard for applications, messages and board posts
++  (password-protected; 5 wrong tries per IP per 15 minutes locks the login)
++
++## Abuse guards
++
++- Board form: 5 posts per IP per hour, plus 1 post per contact per hour.
++- Contact form: 3 messages per email per hour.
++- Applications: one per email + role per 24 hours.
++- Status lookup: 10 checks per IP per hour.
++- All three public forms have a honeypot field that silently accepts bot
++  submissions.
++- Board logos are checked on the server: only PNG/JPEG/WebP/GIF data URIs,
++  max 500 KB.
++
++## Monitoring
++
++There is no paid monitoring. A free [UptimeRobot](https://uptimerobot.com)
++account with an HTTP(S) monitor on `https://ashenwings.vercel.app` (and one on
++`/board`), checked every 5 minutes, emails the owner if the site goes down.
++That is the alert for downtime or an overnight spam wave — check the admin
++board and the Discord channel the next morning.
++
++## Deploy
++
++Push to `main` on GitHub — Vercel deploys automatically. Preview deployments
++are SSO-protected. The repo's About link and the Instagram end cards should
++point at `ashenwings.giize.com/recruitment`.
++
++## Notes
++
++- The Vercel Hobby plan is free and cannot charge anything (no card on file):
++  hitting a limit pauses the site until the monthly window resets, it never
++  bills. Same for Neon Free.
++- Free-plan limits are generous for this site (1M function calls/month,
++  100 GB bandwidth) — the realistic burn risk is spam on the board form,
++  which is why it is rate-limited.
++- The board sells featuring for ₹29–89, paid off-site via WhatsApp/UPI. The
++  site itself takes no payments. Vercel's free plan is meant for
++  non-commercial projects, so if Vercel ever flags the featuring money, the
++  fix is the $20/month Pro plan, not a rebuild.
+diff --git a/app/(site)/board/page.tsx b/app/(site)/board/page.tsx
+index 27af69a5c2c40179f6c0ead54d84e48e486646b3..a1786803fd3b3e67428722d0e9ff034f17b4a14f 100644
+--- a/app/(site)/board/page.tsx
++++ b/app/(site)/board/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from 'next'
+ import { BoardPage } from '@/components/board/board-page'
+ import { PageHero } from '@/components/site/page-hero'
++import { getApprovedBoardPosts } from '@/lib/db'
+ 
+ export const metadata: Metadata = {
+   title: 'Org Board',
+@@ -8,7 +9,14 @@ export const metadata: Metadata = {
+     'The Ashen Wings org board. Organisations, coaches, analysts, casters and stores post their requirements — featured posts sit on top.',
+ }
+ 
+-export default function BoardPageRoute() {
++// The board list is rendered on the server and cached for 60 seconds, so
++// Google sees the posts and every visit does not cost a separate API call.
++// Admin board actions revalidate this page on demand, so approvals show
++// immediately.
++export const revalidate = 60
++
++export default async function BoardPageRoute() {
++  const posts = await getApprovedBoardPosts()
+   return (
+     <>
+       <PageHero eyebrow="Org Board" title={<>Find your <span className="text-ember">lineup.</span></>} position="50% 30%">
+@@ -17,7 +25,7 @@ export default function BoardPageRoute() {
+       </PageHero>
+ 
+       <section className="mx-auto max-w-7xl px-5 py-14 md:px-8 md:py-20">
+-        <BoardPage />
++        <BoardPage initialPosts={posts} />
+       </section>
+     </>
+   )
+diff --git a/app/(site)/contact/page.tsx b/app/(site)/contact/page.tsx
+index e7d3b58e954d018fe7ee4f776a03159f43a9eee4..2fd1d225afd53dae4a8e8607ecc585491c2fa92a 100644
+--- a/app/(site)/contact/page.tsx
++++ b/app/(site)/contact/page.tsx
+@@ -19,7 +19,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
+   const socials = socialLinks()
+   return (
+     <>
+-      <PageHero eyebrow="Contact" title={<>Let&apos;s build <span className="text-ember">together.</span></>} image="/art/role-staff.jpg" position="50% 50%">
++      <PageHero eyebrow="Contact" title={<>Let&apos;s build <span className="text-ember">together.</span></>} image="/art/role-staff.webp" position="50% 50%">
+         Organisations, creators, sponsors and media: tell us what you have in mind.
+       </PageHero>
+       <section className="mx-auto grid max-w-7xl gap-12 px-5 py-14 md:px-8 md:py-20 lg:grid-cols-[1fr_1.2fr]">
+diff --git a/app/(site)/page.tsx b/app/(site)/page.tsx
+index 4f0b9fe6468a4a0cd7aeba623c9c5c19596f19b7..5485e1c91b824b8ca7c14a6c2547cedbb853a924 100644
+--- a/app/(site)/page.tsx
++++ b/app/(site)/page.tsx
+@@ -8,13 +8,19 @@ import { Partners } from '@/components/home/partners'
+ import { Process } from '@/components/home/process'
+ import { RolesGrid } from '@/components/home/roles-grid'
+ import { SectionHeading } from '@/components/site/section-heading'
++import { getApprovedBoardPosts } from '@/lib/db'
+ import { faqs } from '@/lib/site'
+ 
+-export default function HomePage() {
++// Cached for 60 seconds — the featured board posts are rendered on the
++// server, so Google sees them and the slider needs no client-side fetch.
++export const revalidate = 60
++
++export default async function HomePage() {
+   const preview = faqs[0].items.slice(0, 4)
++  const featured = await getApprovedBoardPosts(true)
+   return (
+     <>
+-      <Hero />
++      <Hero featuredPosts={featured} />
+       <About />
+       <RolesGrid />
+       <Process />
+diff --git a/app/(site)/partners/page.tsx b/app/(site)/partners/page.tsx
+index d2f55777abd008691d673a38683d03515f6a1847..830d3676d28432da0d6fea529a24dae4dd1b9509 100644
+--- a/app/(site)/partners/page.tsx
++++ b/app/(site)/partners/page.tsx
+@@ -23,8 +23,8 @@ const academyAreas = [
+ export default function PartnersPage() {
+   return (
+     <>
+-      <PageHero eyebrow="Partners & Business" title={<>Build with <span className="text-ember">Ashen Wings.</span></>} image="/art/landing-angela.jpg" position="50% 30%">
+-        We are a new organisation with one founding lineup of five players — and we are open for our first partners. No sponsors yet,
++      <PageHero eyebrow="Partners & Business" title={<>Build with <span className="text-ember">Ashen Wings.</span></>} image="/art/landing-angela.webp" position="50% 30%">
++        We are a new organisation with four lineups — and we are open for our first partners. No sponsors yet,
+         no inherited deals: the first brands in get in on the ground floor.
+       </PageHero>
+ 
+diff --git a/app/admin/login/page.tsx b/app/admin/login/page.tsx
+index b195c7db3ce124d937daa40940962272c77079d2..65be9995afcb0ba06dd01cfb8274bae5233a6cbd 100644
+--- a/app/admin/login/page.tsx
++++ b/app/admin/login/page.tsx
+@@ -16,7 +16,7 @@ export default async function AdminLoginPage() {
+   const configured = adminConfigured()
+   return (
+     <main className="relative isolate flex min-h-svh items-center justify-center px-5 py-16">
+-      <Image src="/art/hero-pharsa.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[65%_center] opacity-40" />
++      <Image src="/art/hero-pharsa.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[65%_center] opacity-40" />
+       <div className="absolute inset-0 -z-10 bg-ink/80" />
+       <div className="clip-cut flex w-full max-w-md flex-col gap-8 bg-panel/95 p-8 backdrop-blur md:p-10">
+         <Logo />
+diff --git a/app/api/applications/status/route.ts b/app/api/applications/status/route.ts
+index be48e3457c855a144841ac327fe7dd8d413fa6ba..04b45c8cc914e786182430ef9eb6491311daa169 100644
+--- a/app/api/applications/status/route.ts
++++ b/app/api/applications/status/route.ts
+@@ -1,5 +1,6 @@
+ import { NextResponse } from 'next/server'
+ import { ensureSchema, getSql } from '@/lib/db'
++import { clientIp, isOverLimit, recordHit } from '@/lib/rate-limit'
+ import { genderLabel, getRole, getStatus, trialLabel } from '@/lib/site'
+ 
+ export async function POST(request: Request) {
+@@ -8,6 +9,14 @@ export async function POST(request: Request) {
+   const email = String(body.email ?? '').trim().toLowerCase()
+   if (!code || !email) return NextResponse.json({ ok: false, error: 'Enter your tracking code and email.' }, { status: 400 })
+ 
++  // The endpoint answers 404 vs 200 depending on whether a code+email pair
++  // exists, so cap guesses at 10 per IP per hour.
++  const ip = clientIp(request)
++  if (isOverLimit(`status:${ip}`, 10, 60 * 60 * 1000)) {
++    return NextResponse.json({ ok: false, error: 'Too many checks. Please wait a little and try again.' }, { status: 429 })
++  }
++  recordHit(`status:${ip}`)
++
+   try {
+     await ensureSchema()
+     const rows = await getSql()`SELECT role, status, public_note, trial_day, trial_time, gender, created_at, updated_at FROM applications
+diff --git a/app/api/board-posts/route.ts b/app/api/board-posts/route.ts
+index 04de95f85cc15468ca881721207ed67a33c3ee89..97240d789ed5665a6ffdf2a7959393e6e79c7ff0 100644
+--- a/app/api/board-posts/route.ts
++++ b/app/api/board-posts/route.ts
+@@ -1,38 +1,13 @@
+ import { NextResponse } from 'next/server'
+ import { boardBannerFor } from '@/lib/site'
+-import { ensureSchema, getSql, type BoardPostRow } from '@/lib/db'
++import { ensureSchema, getSql, toPublicBoardPost, type BoardPostRow } from '@/lib/db'
+ import { sendBoardPostToDiscord } from '@/lib/discord'
++import { clientIp, isOverLimit, recordHit } from '@/lib/rate-limit'
+ import { cleanBoardPost, validateBoardPost } from '@/lib/validation'
+ 
+-const publicPost = (row: BoardPostRow) => ({
+-  id: row.id,
+-  category: row.category,
+-  postType: row.post_type,
+-  orgName: row.org_name,
+-  title: row.title,
+-  detail: row.detail,
+-  roleNeeded: row.role_needed,
+-  rank: row.rank,
+-  speciality: row.speciality,
+-  experience: row.experience,
+-  languages: row.languages,
+-  sells: row.sells,
+-  buyHow: row.buy_how,
+-  instagram: row.instagram,
+-  // Older rows only have instagram — treat them as Instagram contacts.
+-  contactType: row.contact_type || 'instagram',
+-  contactValue: row.contact_value || row.instagram,
+-  ownerAdded: row.owner_added,
+-  logo: row.logo,
+-  banner: row.banner,
+-  featuredDays: row.featured_days,
+-  featuredUntil: row.featured_until,
+-  createdAt: row.created_at,
+-})
+-
+ export async function GET(request: Request) {
+   const params = new URL(request.url).searchParams
+-    const category = params.get('category') ?? ''
++  const category = params.get('category') ?? ''
+   const featuredOnly = params.get('featured') === '1'
+   try {
+     await ensureSchema()
+@@ -43,8 +18,8 @@ export async function GET(request: Request) {
+         AND (${featuredOnly ? 1 : 0} = 0 OR (featured_days > 0 AND (featured_until IS NULL OR featured_until > NOW())))
+       ORDER BY (CASE WHEN featured_days > 0 AND (featured_until IS NULL OR featured_until > NOW()) THEN 1 ELSE 0 END) DESC,
+         featured_days DESC, created_at DESC
+-      LIMIT 100`) as BoardPostRow[]
+-    return NextResponse.json({ ok: true, posts: rows.map(publicPost) })
++      LIMIT 30`) as BoardPostRow[]
++    return NextResponse.json({ ok: true, posts: rows.map(toPublicBoardPost) })
+   } catch (error) {
+     console.error('[board-posts] failed to load', error)
+     return NextResponse.json({ ok: true, posts: [] })
+@@ -65,9 +40,26 @@ export async function POST(request: Request) {
+   const errors = validateBoardPost(input)
+   if (Object.keys(errors).length) return NextResponse.json({ ok: false, errors }, { status: 422 })
+ 
++  // Rate limit: at most 5 board posts per IP per hour — the board had no
++  // limit at all, so one bot could submit forever (each post = a DB row +
++  // a Discord embed). Same pattern the contact form already uses.
++  const ip = clientIp(request)
++  if (isOverLimit(`board:${ip}`, 5, 60 * 60 * 1000)) {
++    return NextResponse.json({ ok: false, error: 'You have posted several times recently. Please wait a little before posting again.' }, { status: 429 })
++  }
++  recordHit(`board:${ip}`)
++
+   try {
+     await ensureSchema()
+     const sql = getSql()
++    // One post per contact per hour — stops the same org/contact being
++    // submitted over and over.
++    const recent = await sql`SELECT COUNT(*)::int AS total FROM board_posts
++      WHERE contact_value = ${input.contact} AND created_at > NOW() - INTERVAL '1 hour'`
++    if (recent[0].total >= 1) {
++      return NextResponse.json({ ok: false, error: 'You posted recently. Please wait a little before posting again.' }, { status: 429 })
++    }
++
+     const banner = boardBannerFor(`${input.orgName}:${input.title}`)
+     const rows = (await sql`INSERT INTO board_posts
+       (category, post_type, org_name, title, detail, role_needed, rank, speciality, experience, languages, sells, buy_how, instagram, contact_type, contact_value, logo, banner, featured_days)
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 5f92a44e4c9460a61705db3077e04a214fb55b2d..f72d21cf2ccd9880c23d91e928f8f1bd96bff155 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,5 +1,6 @@
+ import type { Metadata, Viewport } from 'next'
+ import { Barlow_Condensed, Libre_Franklin, Newsreader } from 'next/font/google'
++import { Analytics } from '@vercel/analytics/react'
+ import { siteUrl, site } from '@/lib/site'
+ import './globals.css'
+ 
+@@ -26,7 +27,7 @@ export const metadata: Metadata = {
+   openGraph: {
+     title: `${site.name} | MLBB Esports Organisation`,
+     description: site.description,
+-    images: [{ url: '/art/hero-pharsa.jpg', width: 1920, height: 1080 }],
++    images: [{ url: '/art/hero-pharsa.webp', width: 1920, height: 1080 }],
+     type: 'website',
+   },
+   twitter: { card: 'summary_large_image' },
+@@ -40,7 +41,10 @@ export const viewport: Viewport = {
+ export default function RootLayout({ children }: { children: React.ReactNode }) {
+   return (
+     <html lang="en" className={`${libre.variable} ${newsreader.variable} ${barlow.variable}`}>
+-      <body className="min-h-svh bg-ink text-bone antialiased">{children}</body>
++      <body className="min-h-svh bg-ink text-bone antialiased">
++        {children}
++        <Analytics />
++      </body>
+     </html>
+   )
+ }
+diff --git a/components/board/board-page.tsx b/components/board/board-page.tsx
+index e98b17b21f2f87591b2b16bc4c9380facb6cf08d..e83f0597146815b2669286e3ba3b6503fab6ea10 100644
+--- a/components/board/board-page.tsx
++++ b/components/board/board-page.tsx
+@@ -1,34 +1,18 @@
+ 'use client'
+ 
+-import { useEffect, useMemo, useState } from 'react'
++import { useMemo, useState } from 'react'
+ import { BoardCard, type BoardPost } from '@/components/board/board-card'
+ import { BoardForm } from '@/components/board/board-form'
+ import { boardCategories } from '@/lib/site'
+ import { cn } from '@/lib/utils'
+ 
+-export function BoardPage() {
+-  const [posts, setPosts] = useState<BoardPost[]>([])
+-  const [loaded, setLoaded] = useState(false)
++// Posts come from the server (rendered into the page) — no client-side fetch,
++// so the board is visible to Google and there is no loading spinner.
++export function BoardPage({ initialPosts }: { initialPosts: BoardPost[] }) {
++  const posts = initialPosts
++  const loaded = true
+   const [filter, setFilter] = useState('')
+ 
+-  useEffect(() => {
+-    let cancelled = false
+-    fetch('/api/board-posts')
+-      .then((response) => response.json())
+-      .then((data) => {
+-        if (!cancelled) {
+-          setPosts(Array.isArray(data.posts) ? data.posts : [])
+-          setLoaded(true)
+-        }
+-      })
+-      .catch(() => {
+-        if (!cancelled) setLoaded(true)
+-      })
+-    return () => {
+-      cancelled = true
+-    }
+-  }, [])
+-
+   const visible = useMemo(() => (filter ? posts.filter((post) => post.category === filter) : posts), [posts, filter])
+ 
+   return (
+diff --git a/components/forms/recruitment-form.tsx b/components/forms/recruitment-form.tsx
+index 78cd63ae0f84046c91245bb4a3ce4c09e5c9c57d..f02a8793c92532234f1ecda39021036771b9f203 100644
+--- a/components/forms/recruitment-form.tsx
++++ b/components/forms/recruitment-form.tsx
+@@ -55,14 +55,14 @@ const tracks: { id: Track; title: string; image: string; blurb: string; pathway:
+   {
+     id: 'player',
+     title: 'Players',
+-    image: '/art/recruit-players.jpg',
++    image: '/art/recruit-players.webp',
+     blurb: 'Five lanes. One founding roster. Rank, hero pool and trial scrims decide it.',
+     pathway: ['Replay review', 'Trial scrims, any day', 'Join the roster'],
+   },
+   {
+     id: 'staff',
+     title: 'Staff & Creators',
+-    image: '/art/recruit-staff.jpg',
++    image: '/art/recruit-staff.webp',
+     blurb: 'Coaches, analysts, managers and creators. Portfolio and a trial task decide it.',
+     pathway: ['Portfolio review', 'Interview + trial task', '2-week probation'],
+   },
+@@ -645,7 +645,7 @@ export function RecruitmentForm({ initialRole, initialTrack }: { initialRole: st
+           <div className="clip-cut relative aspect-[4/5] overflow-hidden bg-panel">
+             <Image
+               key={role?.image ?? track}
+-              src={role?.image ?? (track === 'staff' ? '/art/recruit-staff.jpg' : '/art/recruit-players.jpg')}
++              src={role?.image ?? (track === 'staff' ? '/art/recruit-staff.webp' : '/art/recruit-players.webp')}
+               alt=""
+               fill
+               sizes="26rem"
+diff --git a/components/home/about.tsx b/components/home/about.tsx
+index 689c33361b71d2c7937864e04c568fd673b9f171..75128747206fe9a280c9403552c14391064c147c 100644
+--- a/components/home/about.tsx
++++ b/components/home/about.tsx
+@@ -35,7 +35,7 @@ export function About() {
+       <div className="relative">
+         <div className="clip-cut relative aspect-[4/3] overflow-hidden bg-panel lg:aspect-[5/6]">
+           <Image
+-            src="/art/landing-khufra.jpg"
++            src="/art/landing-khufra.webp"
+             alt="Khufra in MLBB splash art, wreathed in ember flames"
+             fill
+             sizes="(min-width: 1024px) 45vw, 100vw"
+diff --git a/components/home/cta-band.tsx b/components/home/cta-band.tsx
+index a6b4ace9d3e85736c3a9bc22b4ec5e7d69213df2..d68862a6d1253b04db6af68fca98cb3b547edf9a 100644
+--- a/components/home/cta-band.tsx
++++ b/components/home/cta-band.tsx
+@@ -12,7 +12,7 @@ export function CtaBand({
+ }) {
+   return (
+     <section className="relative isolate overflow-hidden border-t border-white/10">
+-      <Image src="/art/recruit-staff.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
++      <Image src="/art/recruit-staff.webp" alt="" fill sizes="100vw" className="-z-20 object-cover" />
+       <div className="absolute inset-0 -z-10 bg-ink/80" />
+       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/60 to-ember/20" />
+       <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-24 md:px-8 md:py-32">
+diff --git a/components/home/featured-slider.tsx b/components/home/featured-slider.tsx
+index b70e40f21b1c6661383a3b03e148742d8330f06c..8c8cf9173c1dc10a6b8e093e1abfbcc82044d808 100644
+--- a/components/home/featured-slider.tsx
++++ b/components/home/featured-slider.tsx
+@@ -7,39 +7,18 @@ import { BoardCard, type BoardPost } from '@/components/board/board-card'
+ import { btn } from '@/lib/ui'
+ import { cn } from '@/lib/utils'
+ 
+-export function FeaturedSlider() {
+-  const [posts, setPosts] = useState<BoardPost[]>([])
+-  const [loaded, setLoaded] = useState(false)
++// Featured posts come from the server (rendered into the homepage) — no
++// client-side fetch, so Google sees them and there is no loading skeleton.
++export function FeaturedSlider({ initialPosts }: { initialPosts: BoardPost[] }) {
++  const posts = initialPosts
+   const [index, setIndex] = useState(0)
+ 
+-  useEffect(() => {
+-    let cancelled = false
+-    fetch('/api/board-posts?featured=1')
+-      .then((response) => response.json())
+-      .then((data) => {
+-        if (!cancelled) {
+-          setPosts(Array.isArray(data.posts) ? data.posts : [])
+-          setLoaded(true)
+-        }
+-      })
+-      .catch(() => {
+-        if (!cancelled) setLoaded(true)
+-      })
+-    return () => {
+-      cancelled = true
+-    }
+-  }, [])
+-
+   useEffect(() => {
+     if (posts.length <= 1) return
+     const timer = setInterval(() => setIndex((current) => (current + 1) % posts.length), 5000)
+     return () => clearInterval(timer)
+   }, [posts.length])
+ 
+-  if (!loaded) {
+-    return <div aria-hidden="true" className="h-[26rem] animate-pulse border border-white/10 bg-panel/60" />
+-  }
+-
+   if (posts.length === 0) {
+     return (
+       <div className="flex h-[26rem] flex-col items-start justify-center gap-5 border border-gold/50 bg-panel p-8">
+diff --git a/components/home/hero.tsx b/components/home/hero.tsx
+index 3ac9513e4bcb1334ba1c46e5f578b905b008eba1..f5dd024501ea2213913e6e0994f4edeedd9c20a5 100644
+--- a/components/home/hero.tsx
++++ b/components/home/hero.tsx
+@@ -5,6 +5,7 @@ import { site } from '@/lib/site'
+ import { btn } from '@/lib/ui'
+ import { AshenDrift } from './ashen-drift'
+ import { FeaturedSlider } from './featured-slider'
++import type { BoardPost } from '@/components/board/board-card'
+ 
+ const steps = [
+   { n: '01', title: 'Apply', text: 'Five-minute form. Tracking code instantly.' },
+@@ -12,11 +13,11 @@ const steps = [
+   { n: '03', title: 'Answer', text: 'Reviewed personally in 7–14 days.' },
+ ]
+ 
+-export function Hero() {
++export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
+   return (
+     <section className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
+       <Image
+-        src="/art/hero-pharsa.jpg"
++        src="/art/hero-pharsa.webp"
+         alt="Pharsa in Empress Phoenix splash art from Mobile Legends: Bang Bang"
+         fill
+         priority
+@@ -64,7 +65,7 @@ export function Hero() {
+             </div>
+           </div>
+ 
+-          <FeaturedSlider />
++          <FeaturedSlider initialPosts={featuredPosts} />
+         </div>
+ 
+         <p className="mt-14 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-mute md:mt-20">How trials work</p>
+diff --git a/components/site/page-hero.tsx b/components/site/page-hero.tsx
+index 575ab2e8efd21d57f168c8e0afeca4b7c4c0f926..c701faf39dbd608772bc1a669f1ede39a80b354f 100644
+--- a/components/site/page-hero.tsx
++++ b/components/site/page-hero.tsx
+@@ -5,7 +5,7 @@ export function PageHero({
+   eyebrow,
+   title,
+   children,
+-  image = '/art/hero-pharsa.jpg',
++  image = '/art/hero-pharsa.webp',
+   position = '70% 30%',
+ }: {
+   eyebrow: string
+diff --git a/lib/actions.ts b/lib/actions.ts
+index 5252841eb2e5e1a23b2720cb513945c48de5f4d4..d4a28e99d078246471e8fa15fa2bc68f3d45772d 100644
+--- a/lib/actions.ts
++++ b/lib/actions.ts
+@@ -1,9 +1,11 @@
+ 'use server'
+ 
+ import { revalidatePath } from 'next/cache'
++import { headers } from 'next/headers'
+ import { redirect } from 'next/navigation'
+ import { adminConfigured, assertAdmin, checkPassword, createSession, destroySession } from './auth'
+ import { ensureSchema, getSql } from './db'
++import { isOverLimit, recordHit } from './rate-limit'
+ import { boardBannerFor, statuses } from './site'
+ import { cleanBoardPost, validateBoardPost, type BoardPostErrors, type BoardPostInput } from './validation'
+ 
+@@ -11,8 +13,15 @@ export type LoginState = { error?: string } | undefined
+ 
+ export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+   if (!adminConfigured()) return { error: 'Admin password is not configured yet. Add ADMIN_PASSWORD in project Vars.' }
++  // 5 wrong tries per IP per 15 minutes — without this, the single admin
++  // password could be guessed forever (the 800 ms delay alone is not a lock).
++  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
++  if (isOverLimit(`login:${ip}`, 5, 15 * 60 * 1000)) {
++    return { error: 'Too many attempts. Try again in 15 minutes.' }
++  }
+   const password = String(formData.get('password') ?? '')
+   if (!checkPassword(password)) {
++    recordHit(`login:${ip}`)
+     await new Promise((resolve) => setTimeout(resolve, 800))
+     return { error: 'Incorrect password.' }
+   }
+diff --git a/lib/db.ts b/lib/db.ts
+index 9272a2ea76619142752ffb82c7d5f531ca7b56ad..2d29acea7ba58373832f7f8a48a6263e3805f048 100644
+--- a/lib/db.ts
++++ b/lib/db.ts
+@@ -207,3 +207,80 @@ export function trackingCode(track: 'player' | 'staff' = 'player') {
+   const prefix = track === 'staff' ? 'AW-S-' : 'AW-P-'
+   return `${prefix}${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('')}`
+ }
++
++// The public shape of a board post — what the API route returns and what the
++// board page and homepage slider render. Shared so the server-rendered pages
++// and the API route can never drift apart.
++export type PublicBoardPost = {
++  id: number
++  category: string
++  postType: string
++  orgName: string
++  title: string
++  detail: string
++  roleNeeded: string
++  rank: string
++  speciality: string
++  experience: string
++  languages: string
++  sells: string
++  buyHow: string
++  instagram: string
++  contactType: string
++  contactValue: string
++  ownerAdded: boolean
++  logo: string
++  banner: string
++  featuredDays: number
++  featuredUntil: string | null
++  createdAt: string
++}
++
++export function toPublicBoardPost(row: BoardPostRow): PublicBoardPost {
++  return {
++    id: row.id,
++    category: row.category,
++    postType: row.post_type,
++    orgName: row.org_name,
++    title: row.title,
++    detail: row.detail,
++    roleNeeded: row.role_needed,
++    rank: row.rank,
++    speciality: row.speciality,
++    experience: row.experience,
++    languages: row.languages,
++    sells: row.sells,
++    buyHow: row.buy_how,
++    instagram: row.instagram,
++    // Older rows only have instagram — treat them as Instagram contacts.
++    contactType: row.contact_type || 'instagram',
++    contactValue: row.contact_value || row.instagram,
++    ownerAdded: row.owner_added,
++    logo: row.logo,
++    banner: row.banner,
++    featuredDays: row.featured_days,
++    featuredUntil: row.featured_until,
++    createdAt: row.created_at,
++  }
++}
++
++// Server-side board list for the board page and the homepage slider, so the
++// posts are in the HTML Google and visitors see — no client-side fetch, no
++// loading spinner. Never throws: if the database is unreachable (e.g. at
++// build time) it returns an empty list and the page renders the empty state.
++export async function getApprovedBoardPosts(featuredOnly = false): Promise<PublicBoardPost[]> {
++  try {
++    await ensureSchema()
++    const sql = getSql()
++    const rows = (await sql`SELECT * FROM board_posts
++      WHERE status = 'approved'
++        AND (${featuredOnly ? 1 : 0} = 0 OR (featured_days > 0 AND (featured_until IS NULL OR featured_until > NOW())))
++      ORDER BY (CASE WHEN featured_days > 0 AND (featured_until IS NULL OR featured_until > NOW()) THEN 1 ELSE 0 END) DESC,
++        featured_days DESC, created_at DESC
++      LIMIT 30`) as BoardPostRow[]
++    return rows.map(toPublicBoardPost)
++  } catch (error) {
++    console.error('[board-posts] failed to load for render', error)
++    return []
++  }
++}
+diff --git a/lib/rate-limit.ts b/lib/rate-limit.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c109e22729376b713f909fe5da0ed9c875e70869
+--- /dev/null
++++ b/lib/rate-limit.ts
+@@ -0,0 +1,24 @@
++// Best-effort in-memory rate limiting for the public forms.
++// Each serverless instance keeps its own counters, so this is a soft limit
++// (a bot could spread requests across instances), not a hard guarantee —
++// enough to stop one person hammering the board, login, or status lookup.
++// Timestamps older than the window are pruned on every check.
++const hits = new Map<string, number[]>()
++
++export function recordHit(key: string) {
++  const list = hits.get(key) ?? []
++  list.push(Date.now())
++  hits.set(key, list)
++}
++
++export function isOverLimit(key: string, limit: number, windowMs: number) {
++  const now = Date.now()
++  const list = (hits.get(key) ?? []).filter((time) => now - time < windowMs)
++  hits.set(key, list)
++  return list.length >= limit
++}
++
++export function clientIp(request: Request) {
++  const forwarded = request.headers.get('x-forwarded-for')
++  return forwarded?.split(',')[0]?.trim() || 'unknown'
++}
+diff --git a/lib/site.ts b/lib/site.ts
+index a3af662e1559289e1e38dd98da1c405d0bd16139..ac27980fe66a366773f212089ca2056b15e3f58b 100644
+--- a/lib/site.ts
++++ b/lib/site.ts
+@@ -119,7 +119,7 @@ export const boardContactHref = (method: string, value: string): string | undefi
+ }
+ 
+ // Card banners: the user's friend's artwork, used with permission.
+-export const boardBanners = ['/art/board-banner-slash.jpg', '/art/board-banner-oni.jpg', '/art/board-banner-neon.jpg'] as const
++export const boardBanners = ['/art/board-banner-slash.webp', '/art/board-banner-oni.webp', '/art/board-banner-neon.webp'] as const
+ 
+ export const boardBannerFor = (seed: string) => {
+   let hash = 0
+@@ -147,7 +147,7 @@ export const roles: Role[] = [
+     id: 'gold',
+     name: 'Gold Laner',
+     tag: 'Marksman',
+-    image: '/art/role-gold.jpg',
++    image: '/art/role-gold.webp',
+     hero: 'Wanwan',
+     skin: 'Pixel Blast',
+     blurb: 'The late-game carry. Positioning, farm discipline and calm under pressure.',
+@@ -159,7 +159,7 @@ export const roles: Role[] = [
+     id: 'exp',
+     name: 'EXP Laner',
+     tag: 'Fighter',
+-    image: '/art/role-exp.jpg',
++    image: '/art/role-exp.webp',
+     hero: 'Yu Zhong',
+     skin: 'Blood Serpent',
+     blurb: 'The frontline lane general. Wins trades, creates space, takes the hard fights.',
+@@ -171,7 +171,7 @@ export const roles: Role[] = [
+     id: 'mid',
+     name: 'Mid Laner',
+     tag: 'Mage',
+-    image: '/art/role-mid.jpg',
++    image: '/art/role-mid.webp',
+     hero: 'Valir',
+     skin: 'Demonlord',
+     blurb: 'The map-wide playmaker. Rotations, burst and tempo that decide the match.',
+@@ -183,7 +183,7 @@ export const roles: Role[] = [
+     id: 'jungle',
+     name: 'Jungler',
+     tag: 'Assassin',
+-    image: '/art/role-jungle.jpg',
++    image: '/art/role-jungle.webp',
+     hero: 'Harley',
+     skin: 'Dream Caster',
+     blurb: 'The engine of the team. Pathing, ganks, objectives and relentless map pressure.',
+@@ -195,7 +195,7 @@ export const roles: Role[] = [
+     id: 'roam',
+     name: 'Roamer',
+     tag: 'Tank / Support',
+-    image: '/art/role-roam.jpg',
++    image: '/art/role-roam.webp',
+     hero: 'Atlas',
+     skin: 'Mecha Infernus',
+     blurb: "The shot-caller's shield. Vision, peel and engages that open every fight.",
+@@ -207,7 +207,7 @@ export const roles: Role[] = [
+     id: 'staff',
+     name: 'Staff & Creators',
+     tag: 'Coach · Analyst · Content · Mods',
+-    image: '/art/role-staff.jpg',
++    image: '/art/role-staff.webp',
+     hero: 'Nana',
+     skin: 'Aqua Pura',
+     blurb: 'Coaches, analysts, editors, designers and community mods who build the brand behind the roster.',
+@@ -229,14 +229,14 @@ export type StaffRole = {
+ }
+ 
+ export const staffRoles: StaffRole[] = [
+-  { id: 'coach', name: 'Coach', tag: 'Coaching', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs practice, drafts and VOD review for the founding roster.', traits: ['Draft and macro knowledge', 'Clear, calm communication', 'Available for scrims'] },
+-  { id: 'analyst', name: 'Analyst', tag: 'Analysis', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Breaks down scrims and opponents into notes the team can actually use.', traits: ['VOD and stats review', 'Opponent scouting', 'Written reports'] },
+-  { id: 'manager', name: 'Manager', tag: 'Operations', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Keeps schedules, scrims and the team organised behind the scenes.', traits: ['Organisation and follow-through', 'Reliable on Discord', 'Calm under pressure'] },
+-  { id: 'content-lead', name: 'Content Lead', tag: 'Content', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Shapes what Ashen Wings publishes and how the org looks online.', traits: ['Content planning', 'MLBB knowledge', 'Consistent output'] },
+-  { id: 'editor', name: 'Video Editor', tag: 'Editing', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Turns clips and matches into edits people actually watch.', traits: ['Editing portfolio', 'Fast turnaround', 'Good taste'] },
+-  { id: 'designer', name: 'Designer', tag: 'Design', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Graphics, thumbnails and visuals for the org.', traits: ['Design portfolio', 'Brand consistency', 'Attention to detail'] },
+-  { id: 'streamer', name: 'Streamer', tag: 'Streaming', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Represents Ashen Wings live, on stream and in the community.', traits: ['Live presence', 'Regular schedule', 'Community friendly'] },
+-  { id: 'social', name: 'Social / Community', tag: 'Community', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs the Discord and socials, and keeps the community welcoming.', traits: ['Active in the community', 'Fair moderation', 'Good judgement'] },
++  { id: 'coach', name: 'Coach', tag: 'Coaching', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs practice, drafts and VOD review for the founding roster.', traits: ['Draft and macro knowledge', 'Clear, calm communication', 'Available for scrims'] },
++  { id: 'analyst', name: 'Analyst', tag: 'Analysis', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Breaks down scrims and opponents into notes the team can actually use.', traits: ['VOD and stats review', 'Opponent scouting', 'Written reports'] },
++  { id: 'manager', name: 'Manager', tag: 'Operations', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Keeps schedules, scrims and the team organised behind the scenes.', traits: ['Organisation and follow-through', 'Reliable on Discord', 'Calm under pressure'] },
++  { id: 'content-lead', name: 'Content Lead', tag: 'Content', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Shapes what Ashen Wings publishes and how the org looks online.', traits: ['Content planning', 'MLBB knowledge', 'Consistent output'] },
++  { id: 'editor', name: 'Video Editor', tag: 'Editing', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Turns clips and matches into edits people actually watch.', traits: ['Editing portfolio', 'Fast turnaround', 'Good taste'] },
++  { id: 'designer', name: 'Designer', tag: 'Design', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Graphics, thumbnails and visuals for the org.', traits: ['Design portfolio', 'Brand consistency', 'Attention to detail'] },
++  { id: 'streamer', name: 'Streamer', tag: 'Streaming', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Represents Ashen Wings live, on stream and in the community.', traits: ['Live presence', 'Regular schedule', 'Community friendly'] },
++  { id: 'social', name: 'Social / Community', tag: 'Community', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs the Discord and socials, and keeps the community welcoming.', traits: ['Active in the community', 'Fair moderation', 'Good judgement'] },
+ ]
+ 
+ export const getRole = (id: string) =>
+@@ -390,7 +390,7 @@ export const faqs = [
+     items: [
+       {
+         q: 'Is Ashen Wings a new organisation?',
+-        a: 'Yes, and we are proud of it. We have one founding lineup of five players and no academy or second squad yet. Everyone who joins now helps write the first chapter of Ashen Wings.',
++        a: 'Yes, and we are proud of it. We now run four lineups, and the Vantaura X Ashen Wings Academy coaches our players. Everyone who joins now helps write the first chapter of Ashen Wings.',
+       },
+       {
+         q: 'Does it cost anything to apply?',
+@@ -406,7 +406,7 @@ export const news = [
+     title: 'Recruitment is officially open',
+     excerpt:
+       'We are scouting players across all five lanes, plus coaches, analysts, creators and community staff. Applications are reviewed personally.',
+-    image: '/art/hero-pharsa.jpg',
++    image: '/art/hero-pharsa.webp',
+     position: '65% 30%',
+     href: '/recruitment',
+     cta: 'Apply now',
+@@ -416,7 +416,7 @@ export const news = [
+     title: 'What we look for in an Ashen Wings player',
+     excerpt:
+       'Rank gets you noticed. Discipline, communication and coachability get you signed. Here is the standard we hold ourselves to.',
+-    image: '/art/role-roam.jpg',
++    image: '/art/role-roam.webp',
+     position: '60% 25%',
+     href: '/faq',
+     cta: 'Read the FAQ',
+@@ -426,7 +426,7 @@ export const news = [
+     title: 'Open to collabs, scrims and sponsors',
+     excerpt:
+       'Organisations, creators and brands: if you want to build something with a hungry young team, our door is open.',
+-    image: '/art/role-staff.jpg',
++    image: '/art/role-staff.webp',
+     position: '50% 25%',
+     href: '/partners',
+     cta: 'See partnerships',
+@@ -462,7 +462,7 @@ export const brandPalette = [
+ ] as const
+ 
+ export const mediaBoilerplate =
+-  'Ashen Wings is a Mobile Legends: Bang Bang esports organisation founded in 2026. We run one founding lineup of five players and recruit players, coaches, analysts and creators through our website. Our tagline is “Rise from the ashes.”'
++  'Ashen Wings is a Mobile Legends: Bang Bang esports organisation founded in 2026. We run four lineups and recruit players, coaches, analysts and creators through our website. Our tagline is “Rise from the ashes.”'
+ 
+ export const socialLinks = () =>
+   [
+diff --git a/lib/validation.ts b/lib/validation.ts
+index 49d0248527e135128ecdd401d6af1693280a3bba..88f27a0413e77457bdd971c98bf153e7cf7a3dad 100644
+--- a/lib/validation.ts
++++ b/lib/validation.ts
+@@ -305,7 +305,14 @@ export function cleanBoardPost(raw: Partial<Record<keyof BoardPostInput, unknown
+     instagram: contactType === 'instagram' ? contact : text(raw.instagram, 80),
+     contactType,
+     contact,
+-    logo: typeof raw.logo === 'string' ? raw.logo.slice(0, 600_000) : '',
++    // Logos must be a real image data URI (PNG, JPEG, WebP or GIF) and no
++    // bigger than 500 KB. The client-side check is trivially bypassed by
++    // calling the API directly, so anything else is dropped here.
++    logo: (() => {
++      const rawLogo = typeof raw.logo === 'string' ? raw.logo : ''
++      const isImage = /^(data:image\/(png|jpeg|webp|gif);base64,)/.test(rawLogo)
++      return isImage && rawLogo.length <= 500_000 ? rawLogo : ''
++    })(),
+     featuredDays: [0, 1, 2, 3, 4, 5, 6, 7].includes(days) ? days : 0,
+     website: text(raw.website, 100),
+   }
+diff --git a/next.config.mjs b/next.config.mjs
+index 4cd9948a8a149f8f7338fd7757d5b22303e1fb9f..4c17478c97da6678791123619486e8b2a4ecb513 100644
+--- a/next.config.mjs
++++ b/next.config.mjs
+@@ -1,10 +1,22 @@
+ /** @type {import('next').NextConfig} */
+ const nextConfig = {
+-  typescript: {
+-    ignoreBuildErrors: true,
+-  },
+-  images: {
+-    unoptimized: true,
++  poweredByHeader: false,
++  async headers() {
++    return [
++      {
++        source: '/:path*',
++        headers: [
++          {
++            key: 'Content-Security-Policy',
++            value:
++              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
++          },
++          { key: 'X-Content-Type-Options', value: 'nosniff' },
++          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
++          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
++        ],
++      },
++    ]
+   },
+ }
+ 
+diff --git a/package.json b/package.json
+index 330e2d36de2f702f75d4d217197db9b085474e0e..6c93fd0b9c97792328e6b24daa0a8b498572bd4a 100644
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "my-project",
++  "name": "ashen-wings",
+   "version": "0.1.0",
+   "private": true,
+   "packageManager": "pnpm@12.3.4",
+diff --git a/public/art/board-banner-neon.jpg b/public/art/board-banner-neon.jpg
+deleted file mode 100644
+index fd9aa035a86fa59613cefa737b7e78a7e7295160..0000000000000000000000000000000000000000
+Binary files a/public/art/board-banner-neon.jpg and /dev/null differ
+diff --git a/public/art/board-banner-neon.webp b/public/art/board-banner-neon.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..236bb7b20514f2284bbb082a712c2efb59f60891
+Binary files /dev/null and b/public/art/board-banner-neon.webp differ
+diff --git a/public/art/board-banner-oni.jpg b/public/art/board-banner-oni.jpg
+deleted file mode 100644
+index 07ee9d1e4b47e5e35fca3e73f9a463d9b9cec220..0000000000000000000000000000000000000000
+Binary files a/public/art/board-banner-oni.jpg and /dev/null differ
+diff --git a/public/art/board-banner-oni.webp b/public/art/board-banner-oni.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..96c40accc30741ea88d37ac72d39d09348fd7f78
+Binary files /dev/null and b/public/art/board-banner-oni.webp differ
+diff --git a/public/art/board-banner-slash.jpg b/public/art/board-banner-slash.jpg
+deleted file mode 100644
+index 947b7e08d9bc8cef2c4fb83aef0f02f2c697a0b2..0000000000000000000000000000000000000000
+Binary files a/public/art/board-banner-slash.jpg and /dev/null differ
+diff --git a/public/art/board-banner-slash.webp b/public/art/board-banner-slash.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..98215466b652e2946b4c399a41a996d48ff0a9a2
+Binary files /dev/null and b/public/art/board-banner-slash.webp differ
+diff --git a/public/art/hero-pharsa.jpg b/public/art/hero-pharsa.jpg
+deleted file mode 100644
+index 9d3aaab082b1a2ba4f66be4fcacfe46234152246..0000000000000000000000000000000000000000
+Binary files a/public/art/hero-pharsa.jpg and /dev/null differ
+diff --git a/public/art/hero-pharsa.webp b/public/art/hero-pharsa.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d959d9f37d72a832f59aa6f812d7c2cf9d37391
+Binary files /dev/null and b/public/art/hero-pharsa.webp differ
+diff --git a/public/art/landing-angela.jpg b/public/art/landing-angela.jpg
+deleted file mode 100644
+index 1f5fdd0988474b37337f812211da83ba0f9b2360..0000000000000000000000000000000000000000
+Binary files a/public/art/landing-angela.jpg and /dev/null differ
+diff --git a/public/art/landing-angela.webp b/public/art/landing-angela.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..447cca2fd1bef1f8f01e71519e73322869ae813a
+Binary files /dev/null and b/public/art/landing-angela.webp differ
+diff --git a/public/art/landing-benedetta.jpg b/public/art/landing-benedetta.jpg
+deleted file mode 100644
+index 82f32b251e1e35e2b70a25aa2413910e33648256..0000000000000000000000000000000000000000
+Binary files a/public/art/landing-benedetta.jpg and /dev/null differ
+diff --git a/public/art/landing-benedetta.webp b/public/art/landing-benedetta.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a3881c8aab96e258a58a465345336e832150021
+Binary files /dev/null and b/public/art/landing-benedetta.webp differ
+diff --git a/public/art/landing-granger.jpg b/public/art/landing-granger.jpg
+deleted file mode 100644
+index 2d81559805b5c385f47073c94115bcefd0d8327a..0000000000000000000000000000000000000000
+Binary files a/public/art/landing-granger.jpg and /dev/null differ
+diff --git a/public/art/landing-granger.webp b/public/art/landing-granger.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..026247609f6e604bf5cc4c5f9c5cffc3f4e318bb
+Binary files /dev/null and b/public/art/landing-granger.webp differ
+diff --git a/public/art/landing-gusion.jpg b/public/art/landing-gusion.jpg
+deleted file mode 100644
+index 4bd2e1c18a41206f7ada2e3f81604bff644a6d67..0000000000000000000000000000000000000000
+Binary files a/public/art/landing-gusion.jpg and /dev/null differ
+diff --git a/public/art/landing-gusion.webp b/public/art/landing-gusion.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ee5e0b7337c28d4f385590e407e7a6796ec6623
+Binary files /dev/null and b/public/art/landing-gusion.webp differ
+diff --git a/public/art/landing-khufra.jpg b/public/art/landing-khufra.jpg
+deleted file mode 100644
+index 57a059176a08247ec4394e45c3563d278c6e146a..0000000000000000000000000000000000000000
+Binary files a/public/art/landing-khufra.jpg and /dev/null differ
+diff --git a/public/art/landing-khufra.webp b/public/art/landing-khufra.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a7d411368c7ee1aff09866f79b974133f6417903
+Binary files /dev/null and b/public/art/landing-khufra.webp differ
+diff --git a/public/art/recruit-players.jpg b/public/art/recruit-players.jpg
+deleted file mode 100644
+index 69f9d1bd5d287479754847fbbebe256bc8943b90..0000000000000000000000000000000000000000
+Binary files a/public/art/recruit-players.jpg and /dev/null differ
+diff --git a/public/art/recruit-players.webp b/public/art/recruit-players.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5795e8c19343458e3ebd1863731458ab5e6b8521
+Binary files /dev/null and b/public/art/recruit-players.webp differ
+diff --git a/public/art/recruit-staff.jpg b/public/art/recruit-staff.jpg
+deleted file mode 100644
+index 2952863f1bac6d5c218ebdbaba76ca79a9e165bc..0000000000000000000000000000000000000000
+Binary files a/public/art/recruit-staff.jpg and /dev/null differ
+diff --git a/public/art/recruit-staff.webp b/public/art/recruit-staff.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..faef9046078d25358345feb49a2c70908bf80f09
+Binary files /dev/null and b/public/art/recruit-staff.webp differ
+diff --git a/public/art/role-exp.jpg b/public/art/role-exp.jpg
+deleted file mode 100644
+index aa896feff6cf5e7c998fcd7f7916df998ed1368a..0000000000000000000000000000000000000000
+Binary files a/public/art/role-exp.jpg and /dev/null differ
+diff --git a/public/art/role-exp.webp b/public/art/role-exp.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e52d848acb2f34045702343b2918e39c5824fe4
+Binary files /dev/null and b/public/art/role-exp.webp differ
+diff --git a/public/art/role-gold.jpg b/public/art/role-gold.jpg
+deleted file mode 100644
+index e730109bde1743bf3e8ae6c7120dd087ab86a71e..0000000000000000000000000000000000000000
+Binary files a/public/art/role-gold.jpg and /dev/null differ
+diff --git a/public/art/role-gold.webp b/public/art/role-gold.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6814db78f5c088f986f325651a4ff592e36a4d7
+Binary files /dev/null and b/public/art/role-gold.webp differ
+diff --git a/public/art/role-jungle.jpg b/public/art/role-jungle.jpg
+deleted file mode 100644
+index aa049328b4acbbd9916de60753fe0111c8199cb0..0000000000000000000000000000000000000000
+Binary files a/public/art/role-jungle.jpg and /dev/null differ
+diff --git a/public/art/role-jungle.webp b/public/art/role-jungle.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ddfb8295988ae9dbcf831783bc2aed230c41fba
+Binary files /dev/null and b/public/art/role-jungle.webp differ
+diff --git a/public/art/role-mid.jpg b/public/art/role-mid.jpg
+deleted file mode 100644
+index 613ab9e415002f07027b6ab277ab5cbafa4d87a2..0000000000000000000000000000000000000000
+Binary files a/public/art/role-mid.jpg and /dev/null differ
+diff --git a/public/art/role-mid.webp b/public/art/role-mid.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4941f3680e9f063f8a8d2ba641a8f10eb3225173
+Binary files /dev/null and b/public/art/role-mid.webp differ
+diff --git a/public/art/role-roam.jpg b/public/art/role-roam.jpg
+deleted file mode 100644
+index cf5bf733b2d231f20d55043dfaf05c4a07351d6e..0000000000000000000000000000000000000000
+Binary files a/public/art/role-roam.jpg and /dev/null differ
+diff --git a/public/art/role-roam.webp b/public/art/role-roam.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2bd17021a54e67fd40450ffeea770e07e1d9cf2
+Binary files /dev/null and b/public/art/role-roam.webp differ
+diff --git a/public/art/role-staff.jpg b/public/art/role-staff.jpg
+deleted file mode 100644
+index 4baef5db2c5984c8045e0c37572adb112d0f034a..0000000000000000000000000000000000000000
+Binary files a/public/art/role-staff.jpg and /dev/null differ
+diff --git a/public/art/role-staff.webp b/public/art/role-staff.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..82eee20d0417cddec1585b23672c6427d74d44b9
+Binary files /dev/null and b/public/art/role-staff.webp differ
