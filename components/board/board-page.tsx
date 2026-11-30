@@ -1,33 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BoardCard, type BoardPost } from '@/components/board/board-card'
 import { BoardForm } from '@/components/board/board-form'
 import { boardCategories } from '@/lib/site'
 import { cn } from '@/lib/utils'
 
-export function BoardPage() {
-  const [posts, setPosts] = useState<BoardPost[]>([])
-  const [loaded, setLoaded] = useState(false)
+// Posts come from the server (rendered into the page) — no client-side fetch,
+// so the board is visible to Google and there is no loading spinner.
+export function BoardPage({ initialPosts }: { initialPosts: BoardPost[] }) {
+  const posts = initialPosts
+  const loaded = true
   const [filter, setFilter] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/board-posts')
-      .then((response) => response.json())
-      .then((data) => {
-        if (!cancelled) {
-          setPosts(Array.isArray(data.posts) ? data.posts : [])
-          setLoaded(true)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoaded(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const visible = useMemo(() => (filter ? posts.filter((post) => post.category === filter) : posts), [posts, filter])
 

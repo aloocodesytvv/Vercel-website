@@ -305,7 +305,14 @@ export function cleanBoardPost(raw: Partial<Record<keyof BoardPostInput, unknown
     instagram: contactType === 'instagram' ? contact : text(raw.instagram, 80),
     contactType,
     contact,
-    logo: typeof raw.logo === 'string' ? raw.logo.slice(0, 600_000) : '',
+    // Logos must be a real image data URI (PNG, JPEG, WebP or GIF) and no
+    // bigger than 500 KB. The client-side check is trivially bypassed by
+    // calling the API directly, so anything else is dropped here.
+    logo: (() => {
+      const rawLogo = typeof raw.logo === 'string' ? raw.logo : ''
+      const isImage = /^(data:image\/(png|jpeg|webp|gif);base64,)/.test(rawLogo)
+      return isImage && rawLogo.length <= 500_000 ? rawLogo : ''
+    })(),
     featuredDays: [0, 1, 2, 3, 4, 5, 6, 7].includes(days) ? days : 0,
     website: text(raw.website, 100),
   }

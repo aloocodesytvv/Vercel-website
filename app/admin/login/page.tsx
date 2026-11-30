@@ -16,7 +16,7 @@ export default async function AdminLoginPage() {
   const configured = adminConfigured()
   return (
     <main className="relative isolate flex min-h-svh items-center justify-center px-5 py-16">
-      <Image src="/art/hero-pharsa.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[65%_center] opacity-40" />
+      <Image src="/art/hero-pharsa.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[65%_center] opacity-40" />
       <div className="absolute inset-0 -z-10 bg-ink/80" />
       <div className="clip-cut flex w-full max-w-md flex-col gap-8 bg-panel/95 p-8 backdrop-blur md:p-10">
         <Logo />

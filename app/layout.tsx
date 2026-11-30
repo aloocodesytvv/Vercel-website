@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Barlow_Condensed, Libre_Franklin, Newsreader } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/react'
 import { siteUrl, site } from '@/lib/site'
 import './globals.css'
 
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `${site.name} | MLBB Esports Organisation`,
     description: site.description,
-    images: [{ url: '/art/hero-pharsa.jpg', width: 1920, height: 1080 }],
+    images: [{ url: '/art/hero-pharsa.webp', width: 1920, height: 1080 }],
     type: 'website',
   },
   twitter: { card: 'summary_large_image' },
@@ -40,7 +41,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${libre.variable} ${newsreader.variable} ${barlow.variable}`}>
-      <body className="min-h-svh bg-ink text-bone antialiased">{children}</body>
+      <body className="min-h-svh bg-ink text-bone antialiased">
+        {children}
+        <Analytics />
+      </body>
     </html>
   )
 }

@@ -7,38 +7,17 @@ import { BoardCard, type BoardPost } from '@/components/board/board-card'
 import { btn } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
-export function FeaturedSlider() {
-  const [posts, setPosts] = useState<BoardPost[]>([])
-  const [loaded, setLoaded] = useState(false)
+// Featured posts come from the server (rendered into the homepage) — no
+// client-side fetch, so Google sees them and there is no loading skeleton.
+export function FeaturedSlider({ initialPosts }: { initialPosts: BoardPost[] }) {
+  const posts = initialPosts
   const [index, setIndex] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/board-posts?featured=1')
-      .then((response) => response.json())
-      .then((data) => {
-        if (!cancelled) {
-          setPosts(Array.isArray(data.posts) ? data.posts : [])
-          setLoaded(true)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoaded(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   useEffect(() => {
     if (posts.length <= 1) return
     const timer = setInterval(() => setIndex((current) => (current + 1) % posts.length), 5000)
     return () => clearInterval(timer)
   }, [posts.length])
-
-  if (!loaded) {
-    return <div aria-hidden="true" className="h-[26rem] animate-pulse border border-white/10 bg-panel/60" />
-  }
 
   if (posts.length === 0) {
     return (

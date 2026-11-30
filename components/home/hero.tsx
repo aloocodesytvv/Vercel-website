@@ -5,6 +5,7 @@ import { site } from '@/lib/site'
 import { btn } from '@/lib/ui'
 import { AshenDrift } from './ashen-drift'
 import { FeaturedSlider } from './featured-slider'
+import type { BoardPost } from '@/components/board/board-card'
 
 const steps = [
   { n: '01', title: 'Apply', text: 'Five-minute form. Tracking code instantly.' },
@@ -12,11 +13,11 @@ const steps = [
   { n: '03', title: 'Answer', text: 'Reviewed personally in 7–14 days.' },
 ]
 
-export function Hero() {
+export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
   return (
     <section className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
       <Image
-        src="/art/hero-pharsa.jpg"
+        src="/art/hero-pharsa.webp"
         alt="Pharsa in Empress Phoenix splash art from Mobile Legends: Bang Bang"
         fill
         priority
@@ -64,7 +65,7 @@ export function Hero() {
             </div>
           </div>
 
-          <FeaturedSlider />
+          <FeaturedSlider initialPosts={featuredPosts} />
         </div>
 
         <p className="mt-14 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-mute md:mt-20">How trials work</p>

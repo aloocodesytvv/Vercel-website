@@ -119,7 +119,7 @@ export const boardContactHref = (method: string, value: string): string | undefi
 }
 
 // Card banners: the user's friend's artwork, used with permission.
-export const boardBanners = ['/art/board-banner-slash.jpg', '/art/board-banner-oni.jpg', '/art/board-banner-neon.jpg'] as const
+export const boardBanners = ['/art/board-banner-slash.webp', '/art/board-banner-oni.webp', '/art/board-banner-neon.webp'] as const
 
 export const boardBannerFor = (seed: string) => {
   let hash = 0
@@ -147,7 +147,7 @@ export const roles: Role[] = [
     id: 'gold',
     name: 'Gold Laner',
     tag: 'Marksman',
-    image: '/art/role-gold.jpg',
+    image: '/art/role-gold.webp',
     hero: 'Wanwan',
     skin: 'Pixel Blast',
     blurb: 'The late-game carry. Positioning, farm discipline and calm under pressure.',
@@ -159,7 +159,7 @@ export const roles: Role[] = [
     id: 'exp',
     name: 'EXP Laner',
     tag: 'Fighter',
-    image: '/art/role-exp.jpg',
+    image: '/art/role-exp.webp',
     hero: 'Yu Zhong',
     skin: 'Blood Serpent',
     blurb: 'The frontline lane general. Wins trades, creates space, takes the hard fights.',
@@ -171,7 +171,7 @@ export const roles: Role[] = [
     id: 'mid',
     name: 'Mid Laner',
     tag: 'Mage',
-    image: '/art/role-mid.jpg',
+    image: '/art/role-mid.webp',
     hero: 'Valir',
     skin: 'Demonlord',
     blurb: 'The map-wide playmaker. Rotations, burst and tempo that decide the match.',
@@ -183,7 +183,7 @@ export const roles: Role[] = [
     id: 'jungle',
     name: 'Jungler',
     tag: 'Assassin',
-    image: '/art/role-jungle.jpg',
+    image: '/art/role-jungle.webp',
     hero: 'Harley',
     skin: 'Dream Caster',
     blurb: 'The engine of the team. Pathing, ganks, objectives and relentless map pressure.',
@@ -195,7 +195,7 @@ export const roles: Role[] = [
     id: 'roam',
     name: 'Roamer',
     tag: 'Tank / Support',
-    image: '/art/role-roam.jpg',
+    image: '/art/role-roam.webp',
     hero: 'Atlas',
     skin: 'Mecha Infernus',
     blurb: "The shot-caller's shield. Vision, peel and engages that open every fight.",
@@ -207,7 +207,7 @@ export const roles: Role[] = [
     id: 'staff',
     name: 'Staff & Creators',
     tag: 'Coach · Analyst · Content · Mods',
-    image: '/art/role-staff.jpg',
+    image: '/art/role-staff.webp',
     hero: 'Nana',
     skin: 'Aqua Pura',
     blurb: 'Coaches, analysts, editors, designers and community mods who build the brand behind the roster.',
@@ -229,14 +229,14 @@ export type StaffRole = {
 }
 
 export const staffRoles: StaffRole[] = [
-  { id: 'coach', name: 'Coach', tag: 'Coaching', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs practice, drafts and VOD review for the founding roster.', traits: ['Draft and macro knowledge', 'Clear, calm communication', 'Available for scrims'] },
-  { id: 'analyst', name: 'Analyst', tag: 'Analysis', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Breaks down scrims and opponents into notes the team can actually use.', traits: ['VOD and stats review', 'Opponent scouting', 'Written reports'] },
-  { id: 'manager', name: 'Manager', tag: 'Operations', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Keeps schedules, scrims and the team organised behind the scenes.', traits: ['Organisation and follow-through', 'Reliable on Discord', 'Calm under pressure'] },
-  { id: 'content-lead', name: 'Content Lead', tag: 'Content', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Shapes what Ashen Wings publishes and how the org looks online.', traits: ['Content planning', 'MLBB knowledge', 'Consistent output'] },
-  { id: 'editor', name: 'Video Editor', tag: 'Editing', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Turns clips and matches into edits people actually watch.', traits: ['Editing portfolio', 'Fast turnaround', 'Good taste'] },
-  { id: 'designer', name: 'Designer', tag: 'Design', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Graphics, thumbnails and visuals for the org.', traits: ['Design portfolio', 'Brand consistency', 'Attention to detail'] },
-  { id: 'streamer', name: 'Streamer', tag: 'Streaming', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Represents Ashen Wings live, on stream and in the community.', traits: ['Live presence', 'Regular schedule', 'Community friendly'] },
-  { id: 'social', name: 'Social / Community', tag: 'Community', image: '/art/recruit-staff.jpg', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs the Discord and socials, and keeps the community welcoming.', traits: ['Active in the community', 'Fair moderation', 'Good judgement'] },
+  { id: 'coach', name: 'Coach', tag: 'Coaching', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs practice, drafts and VOD review for the founding roster.', traits: ['Draft and macro knowledge', 'Clear, calm communication', 'Available for scrims'] },
+  { id: 'analyst', name: 'Analyst', tag: 'Analysis', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Breaks down scrims and opponents into notes the team can actually use.', traits: ['VOD and stats review', 'Opponent scouting', 'Written reports'] },
+  { id: 'manager', name: 'Manager', tag: 'Operations', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Keeps schedules, scrims and the team organised behind the scenes.', traits: ['Organisation and follow-through', 'Reliable on Discord', 'Calm under pressure'] },
+  { id: 'content-lead', name: 'Content Lead', tag: 'Content', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Shapes what Ashen Wings publishes and how the org looks online.', traits: ['Content planning', 'MLBB knowledge', 'Consistent output'] },
+  { id: 'editor', name: 'Video Editor', tag: 'Editing', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Turns clips and matches into edits people actually watch.', traits: ['Editing portfolio', 'Fast turnaround', 'Good taste'] },
+  { id: 'designer', name: 'Designer', tag: 'Design', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Graphics, thumbnails and visuals for the org.', traits: ['Design portfolio', 'Brand consistency', 'Attention to detail'] },
+  { id: 'streamer', name: 'Streamer', tag: 'Streaming', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Represents Ashen Wings live, on stream and in the community.', traits: ['Live presence', 'Regular schedule', 'Community friendly'] },
+  { id: 'social', name: 'Social / Community', tag: 'Community', image: '/art/recruit-staff.webp', hero: 'Ling', skin: 'Serene Plume', blurb: 'Runs the Discord and socials, and keeps the community welcoming.', traits: ['Active in the community', 'Fair moderation', 'Good judgement'] },
 ]
 
 export const getRole = (id: string) =>
@@ -390,7 +390,7 @@ export const faqs = [
     items: [
       {
         q: 'Is Ashen Wings a new organisation?',
-        a: 'Yes, and we are proud of it. We have one founding lineup of five players and no academy or second squad yet. Everyone who joins now helps write the first chapter of Ashen Wings.',
+        a: 'Yes, and we are proud of it. We now run four lineups, and the Vantaura X Ashen Wings Academy coaches our players. Everyone who joins now helps write the first chapter of Ashen Wings.',
       },
       {
         q: 'Does it cost anything to apply?',
@@ -406,7 +406,7 @@ export const news = [
     title: 'Recruitment is officially open',
     excerpt:
       'We are scouting players across all five lanes, plus coaches, analysts, creators and community staff. Applications are reviewed personally.',
-    image: '/art/hero-pharsa.jpg',
+    image: '/art/hero-pharsa.webp',
     position: '65% 30%',
     href: '/recruitment',
     cta: 'Apply now',
@@ -416,7 +416,7 @@ export const news = [
     title: 'What we look for in an Ashen Wings player',
     excerpt:
       'Rank gets you noticed. Discipline, communication and coachability get you signed. Here is the standard we hold ourselves to.',
-    image: '/art/role-roam.jpg',
+    image: '/art/role-roam.webp',
     position: '60% 25%',
     href: '/faq',
     cta: 'Read the FAQ',
@@ -426,7 +426,7 @@ export const news = [
     title: 'Open to collabs, scrims and sponsors',
     excerpt:
       'Organisations, creators and brands: if you want to build something with a hungry young team, our door is open.',
-    image: '/art/role-staff.jpg',
+    image: '/art/role-staff.webp',
     position: '50% 25%',
     href: '/partners',
     cta: 'See partnerships',
@@ -462,7 +462,7 @@ export const brandPalette = [
 ] as const
 
 export const mediaBoilerplate =
-  'Ashen Wings is a Mobile Legends: Bang Bang esports organisation founded in 2026. We run one founding lineup of five players and recruit players, coaches, analysts and creators through our website. Our tagline is “Rise from the ashes.”'
+  'Ashen Wings is a Mobile Legends: Bang Bang esports organisation founded in 2026. We run four lineups and recruit players, coaches, analysts and creators through our website. Our tagline is “Rise from the ashes.”'
 
 export const socialLinks = () =>
   [
