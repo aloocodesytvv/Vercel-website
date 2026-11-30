@@ -207,3 +207,80 @@ export function trackingCode(track: 'player' | 'staff' = 'player') {
   const prefix = track === 'staff' ? 'AW-S-' : 'AW-P-'
   return `${prefix}${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('')}`
 }
+
+// The public shape of a board post — what the API route returns and what the
+// board page and homepage slider render. Shared so the server-rendered pages
+// and the API route can never drift apart.
+export type PublicBoardPost = {
+  id: number
+  category: string
+  postType: string
+  orgName: string
+  title: string
+  detail: string
+  roleNeeded: string
+  rank: string
+  speciality: string
+  experience: string
+  languages: string
+  sells: string
+  buyHow: string
+  instagram: string
+  contactType: string
+  contactValue: string
+  ownerAdded: boolean
+  logo: string
+  banner: string
+  featuredDays: number
+  featuredUntil: string | null
+  createdAt: string
+}
+
+export function toPublicBoardPost(row: BoardPostRow): PublicBoardPost {
+  return {
+    id: row.id,
+    category: row.category,
+    postType: row.post_type,
+    orgName: row.org_name,
+    title: row.title,
+    detail: row.detail,
+    roleNeeded: row.role_needed,
+    rank: row.rank,
+    speciality: row.speciality,
+    experience: row.experience,
+    languages: row.languages,
+    sells: row.sells,
+    buyHow: row.buy_how,
+    instagram: row.instagram,
+    // Older rows only have instagram — treat them as Instagram contacts.
+    contactType: row.contact_type || 'instagram',
+    contactValue: row.contact_value || row.instagram,
+    ownerAdded: row.owner_added,
+    logo: row.logo,
+    banner: row.banner,
+    featuredDays: row.featured_days,
+    featuredUntil: row.featured_until,
+    createdAt: row.created_at,
+  }
+}
+
+// Server-side board list for the board page and the homepage slider, so the
+// posts are in the HTML Google and visitors see — no client-side fetch, no
+// loading spinner. Never throws: if the database is unreachable (e.g. at
+// build time) it returns an empty list and the page renders the empty state.
+export async function getApprovedBoardPosts(featuredOnly = false): Promise<PublicBoardPost[]> {
+  try {
+    await ensureSchema()
+    const sql = getSql()
+    const rows = (await sql`SELECT * FROM board_posts
+      WHERE status = 'approved'
+        AND (${featuredOnly ? 1 : 0} = 0 OR (featured_days > 0 AND (featured_until IS NULL OR featured_until > NOW())))
+      ORDER BY (CASE WHEN featured_days > 0 AND (featured_until IS NULL OR featured_until > NOW()) THEN 1 ELSE 0 END) DESC,
+        featured_days DESC, created_at DESC
+      LIMIT 30`) as BoardPostRow[]
+    return rows.map(toPublicBoardPost)
+  } catch (error) {
+    console.error('[board-posts] failed to load for render', error)
+    return []
+  }
+}

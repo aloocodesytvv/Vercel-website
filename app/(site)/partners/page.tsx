@@ -23,8 +23,8 @@ const academyAreas = [
 export default function PartnersPage() {
   return (
     <>
-      <PageHero eyebrow="Partners & Business" title={<>Build with <span className="text-ember">Ashen Wings.</span></>} image="/art/landing-angela.jpg" position="50% 30%">
-        We are a new organisation with one founding lineup of five players — and we are open for our first partners. No sponsors yet,
+      <PageHero eyebrow="Partners & Business" title={<>Build with <span className="text-ember">Ashen Wings.</span></>} image="/art/landing-angela.webp" position="50% 30%">
+        We are a new organisation with four lineups — and we are open for our first partners. No sponsors yet,
         no inherited deals: the first brands in get in on the ground floor.
       </PageHero>
 

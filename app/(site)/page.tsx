@@ -8,13 +8,19 @@ import { Partners } from '@/components/home/partners'
 import { Process } from '@/components/home/process'
 import { RolesGrid } from '@/components/home/roles-grid'
 import { SectionHeading } from '@/components/site/section-heading'
+import { getApprovedBoardPosts } from '@/lib/db'
 import { faqs } from '@/lib/site'
 
-export default function HomePage() {
+// Cached for 60 seconds — the featured board posts are rendered on the
+// server, so Google sees them and the slider needs no client-side fetch.
+export const revalidate = 60
+
+export default async function HomePage() {
   const preview = faqs[0].items.slice(0, 4)
+  const featured = await getApprovedBoardPosts(true)
   return (
     <>
-      <Hero />
+      <Hero featuredPosts={featured} />
       <About />
       <RolesGrid />
       <Process />

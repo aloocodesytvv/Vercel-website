@@ -35,7 +35,7 @@ export function About() {
       <div className="relative">
         <div className="clip-cut relative aspect-[4/3] overflow-hidden bg-panel lg:aspect-[5/6]">
           <Image
-            src="/art/landing-khufra.jpg"
+            src="/art/landing-khufra.webp"
             alt="Khufra in MLBB splash art, wreathed in ember flames"
             fill
             sizes="(min-width: 1024px) 45vw, 100vw"

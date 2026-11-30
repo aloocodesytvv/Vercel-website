@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { ensureSchema, getSql } from '@/lib/db'
+import { clientIp, isOverLimit, recordHit } from '@/lib/rate-limit'
 import { genderLabel, getRole, getStatus, trialLabel } from '@/lib/site'
 
 export async function POST(request: Request) {
@@ -7,6 +8,14 @@ export async function POST(request: Request) {
   const code = String(body.code ?? '').trim().toUpperCase()
   const email = String(body.email ?? '').trim().toLowerCase()
   if (!code || !email) return NextResponse.json({ ok: false, error: 'Enter your tracking code and email.' }, { status: 400 })
+
+  // The endpoint answers 404 vs 200 depending on whether a code+email pair
+  // exists, so cap guesses at 10 per IP per hour.
+  const ip = clientIp(request)
+  if (isOverLimit(`status:${ip}`, 10, 60 * 60 * 1000)) {
+    return NextResponse.json({ ok: false, error: 'Too many checks. Please wait a little and try again.' }, { status: 429 })
+  }
+  recordHit(`status:${ip}`)
 
   try {
     await ensureSchema()

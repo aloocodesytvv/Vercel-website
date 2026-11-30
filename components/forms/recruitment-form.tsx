@@ -55,14 +55,14 @@ const tracks: { id: Track; title: string; image: string; blurb: string; pathway:
   {
     id: 'player',
     title: 'Players',
-    image: '/art/recruit-players.jpg',
+    image: '/art/recruit-players.webp',
     blurb: 'Five lanes. One founding roster. Rank, hero pool and trial scrims decide it.',
     pathway: ['Replay review', 'Trial scrims, any day', 'Join the roster'],
   },
   {
     id: 'staff',
     title: 'Staff & Creators',
-    image: '/art/recruit-staff.jpg',
+    image: '/art/recruit-staff.webp',
     blurb: 'Coaches, analysts, managers and creators. Portfolio and a trial task decide it.',
     pathway: ['Portfolio review', 'Interview + trial task', '2-week probation'],
   },
@@ -645,7 +645,7 @@ export function RecruitmentForm({ initialRole, initialTrack }: { initialRole: st
           <div className="clip-cut relative aspect-[4/5] overflow-hidden bg-panel">
             <Image
               key={role?.image ?? track}
-              src={role?.image ?? (track === 'staff' ? '/art/recruit-staff.jpg' : '/art/recruit-players.jpg')}
+              src={role?.image ?? (track === 'staff' ? '/art/recruit-staff.webp' : '/art/recruit-players.webp')}
               alt=""
               fill
               sizes="26rem"

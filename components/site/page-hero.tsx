@@ -5,7 +5,7 @@ export function PageHero({
   eyebrow,
   title,
   children,
-  image = '/art/hero-pharsa.jpg',
+  image = '/art/hero-pharsa.webp',
   position = '70% 30%',
 }: {
   eyebrow: string

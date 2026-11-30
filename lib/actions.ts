@@ -1,9 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { adminConfigured, assertAdmin, checkPassword, createSession, destroySession } from './auth'
 import { ensureSchema, getSql } from './db'
+import { isOverLimit, recordHit } from './rate-limit'
 import { boardBannerFor, statuses } from './site'
 import { cleanBoardPost, validateBoardPost, type BoardPostErrors, type BoardPostInput } from './validation'
 
@@ -11,8 +13,15 @@ export type LoginState = { error?: string } | undefined
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   if (!adminConfigured()) return { error: 'Admin password is not configured yet. Add ADMIN_PASSWORD in project Vars.' }
+  // 5 wrong tries per IP per 15 minutes — without this, the single admin
+  // password could be guessed forever (the 800 ms delay alone is not a lock).
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (isOverLimit(`login:${ip}`, 5, 15 * 60 * 1000)) {
+    return { error: 'Too many attempts. Try again in 15 minutes.' }
+  }
   const password = String(formData.get('password') ?? '')
   if (!checkPassword(password)) {
+    recordHit(`login:${ip}`)
     await new Promise((resolve) => setTimeout(resolve, 800))
     return { error: 'Incorrect password.' }
   }
