@@ -1,0 +1,59 @@
+diff --git a/app/(site)/page.tsx b/app/(site)/page.tsx
+index 566374c4..b2e712aa 100644
+--- a/app/(site)/page.tsx
++++ b/app/(site)/page.tsx
+@@ -9,6 +9,7 @@ import { Process } from '@/components/home/process'
+ import { RolesGrid } from '@/components/home/roles-grid'
+ import { Academy } from '@/components/site/academy'
+ import { Reveal } from '@/components/site/reveal'
++import { SectionDivider } from '@/components/site/section-divider'
+ import { SectionHeading } from '@/components/site/section-heading'
+ import { getApprovedBoardPosts } from '@/lib/db'
+ import { faqs } from '@/lib/site'
+@@ -24,6 +25,7 @@ export default async function HomePage() {
+   return (
+     <>
+       <Hero featuredPosts={featured} />
++      <SectionDivider />
+       <Reveal>
+         <About />
+       </Reveal>
+@@ -39,14 +41,15 @@ export default async function HomePage() {
+       <Reveal>
+         <Partners />
+       </Reveal>
++      <SectionDivider />
+       <Reveal>
+         <div className="bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(201,123,45,0.09),transparent_70%)]">
+           <Academy showCta />
+         </div>
+       </Reveal>
++      <SectionDivider />
+       <Reveal>
+         <section className="bg-panel">
+-          <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-ember/40 to-transparent" />
+           <div className="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.3fr]">
+             <div className="flex flex-col gap-6">
+               <SectionHeading index="06" eyebrow="Questions" title={<>Quick <span className="text-ember">answers.</span></>}>
+diff --git a/components/site/section-divider.tsx b/components/site/section-divider.tsx
+new file mode 100644
+index 00000000..4cf825b3
+--- /dev/null
++++ b/components/site/section-divider.tsx
+@@ -0,0 +1,16 @@
++import { LogoMark } from '@/components/site/logo'
++
++/**
++ * Section divider: a thin gold hairline that fades at the edges, with a
++ * small white phoenix mark centred on it. A quiet chapter break between
++ * homepage sections. Static, CSS only — no motion, no new assets.
++ */
++export function SectionDivider() {
++  return (
++    <div aria-hidden="true" className="relative mx-auto flex max-w-7xl items-center gap-4 px-5 md:px-8">
++      <span className="h-px flex-1 bg-gradient-to-r from-transparent via-ember/50 to-transparent" />
++      <LogoMark className="size-6 shrink-0 opacity-90" />
++      <span className="h-px flex-1 bg-gradient-to-l from-transparent via-ember/50 to-transparent" />
++    </div>
++  )
++}
