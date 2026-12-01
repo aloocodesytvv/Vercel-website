@@ -71,7 +71,7 @@ export function BoardCard({ post, tall }: { post: BoardPost; tall?: boolean }) {
         {featured ? (
           <>
             <span className="absolute left-3 top-3 bg-gold px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.15em] text-ink">
-              ★ Featured
+              Featured
             </span>
             <span className="absolute right-3 top-3 bg-ink/80 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.15em] text-gold">
               {boardDurationLabel(post.featuredDays, post.ownerAdded)}

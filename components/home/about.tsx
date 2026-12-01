@@ -1,8 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { SectionHeading } from '@/components/site/section-heading'
 import { btn } from '@/lib/ui'
+import { Reveal } from './reveal'
 
 const pillars = [
   { title: 'Discipline', text: 'Scheduled practice, honest VOD review and a standard we hold every member to.' },
@@ -12,42 +12,66 @@ const pillars = [
 
 export function About() {
   return (
-    <section id="about" className="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1.05fr_1fr] lg:items-center">
-      <div className="flex flex-col gap-10">
-        <SectionHeading index="01" eyebrow="Who we are" title={<>Built from <span className="text-ember">zero.</span> Built to win.</>}>
-          Ashen Wings is a new Mobile Legends: Bang Bang organisation with big goals and a small, focused team. We would rather earn
-          respect with results and professionalism than borrow it with hype.
-        </SectionHeading>
+    <section id="about">
+      <div className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-36">
+        <Reveal>
+          <p className="flex items-center gap-3 text-[0.65rem] font-bold uppercase tracking-[0.28em] text-ember">
+            <span className="border border-ember/40 px-2 py-1 font-mono text-[0.6rem] text-ember-soft">01</span>
+            <span className="h-px w-8 bg-ember/70" />
+            Who we are
+          </p>
+        </Reveal>
+        <Reveal delay={100}>
+          <h2 className="display mt-5 text-[clamp(3.2rem,12vw,10.5rem)] leading-[0.82] tracking-[-0.035em] text-bone">
+            Built from <span className="text-outline text-ember">zero.</span>
+            <br />
+            Built to <span className="text-ember">win.</span>
+          </h2>
+        </Reveal>
 
-        <ul className="flex flex-col divide-y divide-white/10 border-y border-white/10">
-          {pillars.map((pillar, index) => (
-            <li key={pillar.title} className="flex gap-5 py-5">
-              <span className="display w-10 shrink-0 text-3xl text-ember">0{index + 1}</span>
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-bone">{pillar.title}</h3>
-                <p className="text-sm leading-relaxed text-mute">{pillar.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-14 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+          <Reveal delay={150} className="flex flex-col gap-6">
+            <p className="text-base leading-relaxed text-mute md:text-lg">
+              Ashen Wings is a new Mobile Legends: Bang Bang organisation with big goals and a small, focused team.
+            </p>
+            <p className="border-l-2 border-ember pl-5 font-serif text-2xl italic leading-snug text-bone md:text-3xl">
+              We would rather earn respect with results and professionalism than borrow it with hype.
+            </p>
+          </Reveal>
+
+          <ul className="flex flex-col border-t border-white/15">
+            {pillars.map((pillar, index) => (
+              <li key={pillar.title}>
+                <Reveal delay={index * 120} className="group grid grid-cols-[3.5rem_1fr] gap-4 border-b border-white/15 py-6 transition-colors hover:bg-white/[0.03] md:grid-cols-[5rem_1fr]">
+                  <span className="display text-outline text-5xl text-ember/70 transition-colors group-hover:text-ember md:text-6xl">0{index + 1}</span>
+                  <div className="flex flex-col gap-1">
+                    <h3 className="display text-3xl text-bone md:text-4xl">{pillar.title}</h3>
+                    <p className="max-w-md text-sm leading-relaxed text-mute">{pillar.text}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
-      <div className="relative">
-        <div className="clip-cut relative aspect-[4/3] overflow-hidden bg-panel lg:aspect-[5/6]">
-          <Image
-            src="/art/landing-khufra.webp"
-            alt="Khufra in MLBB splash art, wreathed in ember flames"
-            fill
-            sizes="(min-width: 1024px) 45vw, 100vw"
-            className="object-cover object-[50%_50%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-6 md:p-8">
-            <p className="text-[0.65rem] font-bold uppercase tracking-[0.25em] text-teal-glow">Recruitment open</p>
-            <h3 className="display text-4xl leading-none text-bone md:text-5xl">
-              Trials are <span className="text-gold">open.</span>
-            </h3>
-            <p className="max-w-sm text-sm leading-relaxed text-bone/80">All five lanes + staff. Show us what you can do.</p>
+      <div className="relative isolate min-h-[28rem] overflow-hidden border-y border-white/10 md:min-h-[36rem]">
+        <Image
+          src="/art/landing-khufra.webp"
+          alt="Khufra in MLBB splash art, wreathed in ember flames"
+          fill
+          sizes="100vw"
+          className="-z-20 object-cover object-[50%_30%]"
+        />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0b0b0e_0%,rgba(11,11,14,.75)_40%,rgba(11,11,14,.1)_100%)]" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/40" />
+        <div className="mx-auto flex min-h-[28rem] max-w-7xl flex-col justify-end gap-4 px-5 py-12 md:min-h-[36rem] md:px-8 md:py-16">
+          <p className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-ember-soft">Recruitment open</p>
+          <h3 className="display text-[clamp(3rem,9vw,7rem)] leading-[0.85] text-bone">
+            Trials are <span className="text-gold">open.</span>
+          </h3>
+          <p className="max-w-sm text-base leading-relaxed text-bone/80">All five lanes + staff. Show us what you can do.</p>
+          <div>
             <Link href="/recruitment" className={btn.primary}>
               Apply to join
               <ArrowRight className="size-4" />

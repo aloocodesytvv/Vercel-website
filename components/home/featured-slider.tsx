@@ -22,7 +22,7 @@ export function FeaturedSlider({ initialPosts }: { initialPosts: BoardPost[] }) 
   if (posts.length === 0) {
     return (
       <div className="flex h-[26rem] flex-col items-start justify-center gap-5 border border-gold/50 bg-panel p-8">
-        <p className="text-[0.7rem] font-bold uppercase tracking-[0.25em] text-gold">★ Featured orgs</p>
+        <p className="text-[0.7rem] font-bold uppercase tracking-[0.25em] text-gold">Featured orgs</p>
         <h2 className="display text-4xl leading-none text-bone md:text-5xl">
           Your org
           <br />
@@ -47,7 +47,7 @@ export function FeaturedSlider({ initialPosts }: { initialPosts: BoardPost[] }) 
   return (
     <div className="flex flex-col gap-4" aria-label="Featured organisations">
       <div className="flex items-center justify-between">
-        <p className="text-[0.7rem] font-bold uppercase tracking-[0.25em] text-gold">★ Featured orgs</p>
+        <p className="text-[0.7rem] font-bold uppercase tracking-[0.25em] text-gold">Featured orgs</p>
         <Link href="/board" className="text-xs font-bold uppercase tracking-[0.2em] text-ember transition-colors hover:text-bone">
           See the board →
         </Link>
