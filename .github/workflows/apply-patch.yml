@@ -1,0 +1,28 @@
+name: Apply patch
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-patch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: landing-tweaks
+      - name: Apply patch
+        run: |
+          git config user.name "aloocodesytvv"
+          git config user.email "khaogealoo780@gmail.com"
+          git apply landing-tweaks.patch
+          rm landing-tweaks.patch
+          rm .github/workflows/apply-patch.yml
+          git add -A
+          git commit -m "Landing tweaks: Academy on homepage, FAQ button, CTA band, loader, motion + colours"
+          git push
