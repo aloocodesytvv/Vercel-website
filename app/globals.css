@@ -55,14 +55,13 @@
   --color-bone: #f3eee6;
   --color-mute: #9a9aa3;
   --color-line: rgba(255, 255, 255, 0.09);
-  --color-teal-glow: #2dd4bf;
-  --color-violet-glow: #8b5cf6;
 
   --font-sans: var(--font-libre), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-display: var(--font-barlow), 'Arial Narrow', Impact, sans-serif;
 
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-hero-art-in: hero-art-in 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
   @keyframes fade-up {
     from {
@@ -72,6 +71,17 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @keyframes hero-art-in {
+    from {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 }
@@ -123,10 +133,60 @@
   line-height: 0.9;
 }
 
+/* Route-change loading veil: phoenix + name + slim ember progress line.
+   CSS-only, pointer-events-none, gone in ~500ms. */
+.route-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: #0b0b0e;
+  pointer-events: none;
+  animation: route-loader-in 0.18s ease-out both;
+}
+.route-loader--leaving {
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.route-loader__bar {
+  width: 120px;
+  height: 2px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  background: rgba(243, 238, 230, 0.15);
+}
+.route-loader__bar > span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: #c97b2d;
+  animation: route-loader-slide 0.9s ease-in-out infinite;
+}
+@keyframes route-loader-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes route-loader-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+
 @utility glow-wash {
   background:
-    radial-gradient(55% 45% at 78% 18%, rgba(45, 212, 191, 0.13), transparent 70%),
-    radial-gradient(45% 40% at 12% 88%, rgba(139, 92, 246, 0.11), transparent 70%);
+    radial-gradient(55% 45% at 78% 18%, rgba(201, 123, 45, 0.16), transparent 70%),
+    radial-gradient(45% 40% at 12% 88%, rgba(232, 192, 122, 0.12), transparent 70%);
 }
 
 @layer components {
@@ -167,6 +227,21 @@
   }
 }
 
+/* Scroll reveals: sections fade/slide in as they enter the viewport.
+   The Reveal component only adds the hidden state after mount, so content
+   is always visible without JS; reduced motion shows everything at once. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -175,7 +250,13 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

@@ -7,9 +7,12 @@ import { News } from '@/components/home/news'
 import { Partners } from '@/components/home/partners'
 import { Process } from '@/components/home/process'
 import { RolesGrid } from '@/components/home/roles-grid'
+import { Academy } from '@/components/site/academy'
+import { Reveal } from '@/components/site/reveal'
 import { SectionHeading } from '@/components/site/section-heading'
 import { getApprovedBoardPosts } from '@/lib/db'
 import { faqs } from '@/lib/site'
+import { btn } from '@/lib/ui'
 
 // Cached for 60 seconds — the featured board posts are rendered on the
 // server, so Google sees them and the slider needs no client-side fetch.
@@ -21,25 +24,47 @@ export default async function HomePage() {
   return (
     <>
       <Hero featuredPosts={featured} />
-      <About />
-      <RolesGrid />
-      <Process />
-      <News />
-      <Partners />
-      <section className="border-t border-white/10 bg-panel">
-        <div className="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.3fr]">
-          <div className="flex flex-col gap-6">
-            <SectionHeading index="06" eyebrow="Questions" title={<>Quick <span className="text-ember">answers.</span></>}>
-              The essentials before you apply.
-            </SectionHeading>
-            <Link href="/faq" className="text-xs font-bold uppercase tracking-[0.2em] text-ember transition-colors hover:text-bone">
-              See all questions
-            </Link>
-          </div>
-          <FaqList items={preview} />
+      <Reveal>
+        <About />
+      </Reveal>
+      <Reveal>
+        <RolesGrid />
+      </Reveal>
+      <Reveal>
+        <Process />
+      </Reveal>
+      <Reveal>
+        <News />
+      </Reveal>
+      <Reveal>
+        <Partners />
+      </Reveal>
+      <Reveal>
+        <div className="bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(201,123,45,0.09),transparent_70%)]">
+          <Academy showCta />
         </div>
-      </section>
-      <CtaBand />
+      </Reveal>
+      <Reveal>
+        <section className="bg-panel">
+          <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-ember/40 to-transparent" />
+          <div className="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.3fr]">
+            <div className="flex flex-col gap-6">
+              <SectionHeading index="06" eyebrow="Questions" title={<>Quick <span className="text-ember">answers.</span></>}>
+                The essentials before you apply.
+              </SectionHeading>
+              <div>
+                <Link href="/faq" className={btn.ghost}>
+                  See all questions
+                </Link>
+              </div>
+            </div>
+            <FaqList items={preview} />
+          </div>
+        </section>
+      </Reveal>
+      <Reveal>
+        <CtaBand />
+      </Reveal>
     </>
   )
 }
