@@ -1,0 +1,29 @@
+diff --git a/components/home/hero.tsx b/components/home/hero.tsx
+index 7ff4b75a..77a2b674 100644
+--- a/components/home/hero.tsx
++++ b/components/home/hero.tsx
+@@ -22,7 +22,7 @@ export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
+         playsInline
+         preload="metadata"
+         aria-hidden="true"
+-        className="absolute inset-0 -z-10 h-full w-full animate-hero-art-in object-cover object-[70%_center] motion-reduce:hidden md:object-[65%_center]"
++        className="absolute inset-0 -z-10 h-full w-full animate-hero-art-in object-cover object-[70%_center] motion-reduce:hidden max-md:hidden md:object-[65%_center]"
+       >
+         <source src="/art/hero-selena-entrance.webm" type="video/webm" />
+         <source src="/art/hero-selena-entrance.mp4" type="video/mp4" />
+@@ -32,7 +32,14 @@ export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
+         src="/art/landing-ling.webp"
+         alt="Ling in Serene Plume splash art from Mobile Legends: Bang Bang"
+         aria-hidden="true"
+-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[40%_center] md:object-[65%_center]"
++        className="absolute inset-0 -z-20 h-full w-full object-cover object-[40%_center] max-md:hidden md:object-[65%_center]"
++      />
++      {/* Phones only (below md): static Selena art instead of the video — the video's portrait crop showed only her head */}
++      <img
++        src="/art/landing-selena.webp"
++        alt="Selena in Silverbolt Raiko splash art from Mobile Legends: Bang Bang"
++        aria-hidden="true"
++        className="absolute inset-0 -z-10 h-full w-full animate-hero-art-in object-cover object-[70%_25%] md:hidden"
+       />
+       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/50 to-ink/10 md:via-ink/40 md:to-transparent" />
+       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/45" />
