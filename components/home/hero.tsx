@@ -19,18 +19,19 @@ export function Hero() {
         loop
         playsInline
         preload="metadata"
+        poster="/art/landing-selena.webp"
         aria-hidden="true"
         className="absolute inset-0 -z-10 h-full w-full animate-hero-art-in object-cover object-[70%_center] motion-reduce:hidden max-md:hidden md:object-[65%_center]"
       >
         <source src="/art/hero-selena-entrance.webm" type="video/webm" />
         <source src="/art/hero-selena-entrance.mp4" type="video/mp4" />
       </video>
-      {/* Ling still image underneath: shows while the video loads, and instead of the video under reduced motion */}
+      {/* Selena still underneath: shows while the video loads, and instead of the video under reduced motion */}
       <img
-        src="/art/landing-ling.webp"
-        alt="Ling in Serene Plume splash art from Mobile Legends: Bang Bang"
+        src="/art/landing-selena.webp"
+        alt="Selena in Silverbolt Raiko splash art from Mobile Legends: Bang Bang"
         aria-hidden="true"
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[40%_center] max-md:hidden md:object-[65%_center]"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[70%_25%] max-md:hidden"
       />
       {/* Phones only (below md): static Selena art instead of the video — the video's portrait crop showed only her head */}
       <img
