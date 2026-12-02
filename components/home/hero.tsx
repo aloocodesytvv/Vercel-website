@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { site } from '@/lib/site'
@@ -16,13 +15,25 @@ const steps = [
 export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
   return (
     <section id="top" className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
-      <Image
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        poster="/art/landing-ling.webp"
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 h-full w-full animate-hero-art-in object-cover object-[40%_center] motion-reduce:hidden md:object-[65%_center]"
+      >
+        <source src="/art/hero-selena-entrance.webm" type="video/webm" />
+        <source src="/art/hero-selena-entrance.mp4" type="video/mp4" />
+      </video>
+      {/* Reduced motion: still Ling image instead of the video */}
+      <img
         src="/art/landing-ling.webp"
         alt="Ling in Serene Plume splash art from Mobile Legends: Bang Bang"
-        fill
-        priority
-        sizes="100vw"
-        className="-z-20 animate-hero-art-in object-cover object-[40%_center] md:object-[65%_center]"
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 hidden h-full w-full object-cover object-[40%_center] motion-reduce:block md:object-[65%_center]"
       />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/50 to-ink/10 md:via-ink/40 md:to-transparent" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/45" />
