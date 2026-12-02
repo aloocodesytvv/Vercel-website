@@ -43,7 +43,7 @@ export function About() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-6 md:p-8">
-            <p className="text-[0.65rem] font-bold uppercase tracking-[0.25em] text-teal-glow">Recruitment open</p>
+            <p className="text-[0.65rem] font-bold uppercase tracking-[0.25em] text-gold">Recruitment open</p>
             <h3 className="display text-4xl leading-none text-bone md:text-5xl">
               Trials are <span className="text-gold">open.</span>
             </h3>
