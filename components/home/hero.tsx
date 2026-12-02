@@ -22,10 +22,10 @@ export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
         fill
         priority
         sizes="100vw"
-        className="-z-20 animate-hero-art-in object-cover object-[55%_center] md:object-[65%_center]"
+        className="-z-20 animate-hero-art-in object-cover object-[40%_center] md:object-[65%_center]"
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/10 md:via-ink/40 md:to-transparent" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/70" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/50 to-ink/10 md:via-ink/40 md:to-transparent" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/45" />
       <div aria-hidden="true" className="glow-wash pointer-events-none absolute inset-0 -z-10" />
 
       <AshenDrift className="pointer-events-none absolute inset-0 -z-10 h-full w-full" />
