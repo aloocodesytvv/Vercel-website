@@ -1,0 +1,208 @@
+diff --git a/app/globals.css b/app/globals.css
+index c1b418c5..1c726520 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -190,6 +190,84 @@
+   }
+ }
+ 
++/* First-load entrance (components/site/entrance.tsx): black overlay with the
++   phoenix, wordmark and tagline fading in, then the overlay fades out. The
++   fade-out ends in visibility:hidden (forwards fill), so the overlay can
++   never trap a visitor even if JS stops after mount. */
++.aw-entrance {
++  position: fixed;
++  inset: 0;
++  z-index: 110;
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 18px;
++  background: #0b0b0e;
++  animation: aw-entrance-out 0.7s ease 1.95s forwards;
++}
++.aw-entrance__logo {
++  width: min(38vw, 170px);
++  height: auto;
++  opacity: 0;
++  animation: aw-entrance-logo-in 1s cubic-bezier(0.22, 0.8, 0.3, 1) 0.1s forwards;
++  filter: drop-shadow(0 0 26px rgba(232, 192, 122, 0.35));
++}
++.aw-entrance__word {
++  width: min(64vw, 340px);
++  height: auto;
++  opacity: 0;
++  animation: aw-entrance-word-in 0.9s ease 0.6s forwards;
++}
++.aw-entrance__tag {
++  font-size: 12px;
++  letter-spacing: 0.42em;
++  color: #e8c07a;
++  text-transform: uppercase;
++  opacity: 0;
++  animation: aw-entrance-word-in 0.9s ease 1.05s forwards;
++}
++@keyframes aw-entrance-out {
++  to {
++    opacity: 0;
++    visibility: hidden;
++  }
++}
++@keyframes aw-entrance-logo-in {
++  from {
++    opacity: 0;
++    transform: scale(0.82);
++  }
++  to {
++    opacity: 1;
++    transform: scale(1);
++  }
++}
++@keyframes aw-entrance-word-in {
++  from {
++    opacity: 0;
++    transform: translateY(10px);
++  }
++  to {
++    opacity: 1;
++    transform: translateY(0);
++  }
++}
++
++/* Hero timing coordination: while the entrance is up (html has no
++   .entrance-done), hold the hero entrance at its start so it still plays
++   after the overlay lifts. The Entrance component adds .entrance-done on
++   dismiss — and immediately whenever the intro is skipped (repeat visit,
++   reduced motion, or any non-homepage load). Scoped to #top so the
++   recruitment form image and other animate-fade-up users are untouched.
++   Switching animation from none to the utility restarts it from the
++   beginning, so the hero always replays fresh. */
++html:not(.entrance-done) #top .animate-hero-art-in,
++html:not(.entrance-done) #top .animate-fade-up {
++  animation: none;
++  opacity: 0;
++}
++
+ @utility glow-wash {
+   background:
+     radial-gradient(55% 45% at 78% 18%, rgba(201, 123, 45, 0.16), transparent 70%),
+diff --git a/app/layout.tsx b/app/layout.tsx
+index f72d21cf..983d26fa 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
+ import { Barlow_Condensed, Libre_Franklin, Newsreader } from 'next/font/google'
+ import { Analytics } from '@vercel/analytics/react'
+ import { siteUrl, site } from '@/lib/site'
++import { Entrance } from '@/components/site/entrance'
+ import './globals.css'
+ 
+ const libre = Libre_Franklin({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-libre' })
+@@ -42,6 +43,13 @@ export default function RootLayout({ children }: { children: React.ReactNode })
+   return (
+     <html lang="en" className={`${libre.variable} ${newsreader.variable} ${barlow.variable}`}>
+       <body className="min-h-svh bg-ink text-bone antialiased">
++        <Entrance />
++        {/* No-JS fallback: without JS the Entrance component never runs, so
++            .entrance-done is never added — this restores the hero entrance
++            instead of leaving it held invisible by the rule above. */}
++        <noscript>
++          <style>{`html:not(.entrance-done) #top .animate-hero-art-in { animation: var(--animate-hero-art-in) !important; opacity: 1 !important; } html:not(.entrance-done) #top .animate-fade-up { animation: var(--animate-fade-up) !important; opacity: 1 !important; }`}</style>
++        </noscript>
+         {children}
+         <Analytics />
+       </body>
+diff --git a/components/site/entrance.tsx b/components/site/entrance.tsx
+new file mode 100644
+index 00000000..5641415c
+--- /dev/null
++++ b/components/site/entrance.tsx
+@@ -0,0 +1,87 @@
++'use client'
++
++import { useEffect, useState } from 'react'
++import Image from 'next/image'
++import { usePathname } from 'next/navigation'
++
++// First-load entrance, exactly as approved in the preview: a black overlay,
++// the white phoenix fades/scales in, then the wordmark, then "Rise from the
++// ashes." in gold, then the overlay fades out revealing the hero. CSS-only
++// motion, ~2.65s total, once per browser session, homepage only.
++// There is deliberately NO skip control — the user asked for none, the
++// animation is short. The overlay can never trap a visitor: its fade-out is
++// a CSS animation ending in visibility:hidden (forwards fill), and a timeout
++// unmounts it. Reduced motion renders nothing at all.
++const SEEN_KEY = 'aw-entrance-seen'
++// Overlay fade starts at 1.95s and takes 0.7s (matches the CSS below).
++const DISMISS_MS = 2650
++const UNMOUNT_MS = 3400
++
++function markDone() {
++  document.documentElement.classList.add('entrance-done')
++}
++
++export function Entrance() {
++  const pathname = usePathname()
++  const [show, setShow] = useState(false)
++
++  useEffect(() => {
++    if (pathname !== '/') {
++      // Not the landing page (or navigated away mid-intro): never show the
++      // intro here, and release the hero entrance so it plays normally.
++      setShow(false)
++      markDone()
++      return
++    }
++    let seen = false
++    try {
++      seen = sessionStorage.getItem(SEEN_KEY) === '1'
++    } catch {
++      seen = false
++    }
++    const reduced =
++      typeof window !== 'undefined' &&
++      window.matchMedia('(prefers-reduced-motion: reduce)').matches
++    if (seen || reduced) {
++      markDone()
++      return
++    }
++    try {
++      sessionStorage.setItem(SEEN_KEY, '1')
++    } catch {
++      // Storage unavailable (private mode etc.) — the intro simply plays
++      // again on the next load.
++    }
++    setShow(true)
++    const dismiss = setTimeout(markDone, DISMISS_MS)
++    const unmount = setTimeout(() => setShow(false), UNMOUNT_MS)
++    return () => {
++      clearTimeout(dismiss)
++      clearTimeout(unmount)
++    }
++  }, [pathname])
++
++  if (!show) return null
++
++  return (
++    <div aria-hidden="true" className="aw-entrance">
++      <Image
++        src="/ashen-wings-logo.png"
++        alt=""
++        width={170}
++        height={170}
++        priority
++        className="aw-entrance__logo"
++      />
++      <Image
++        src="/ashen-wings-wordmark.png"
++        alt=""
++        width={340}
++        height={78}
++        priority
++        className="aw-entrance__word"
++      />
++      <p className="aw-entrance__tag">Rise from the ashes.</p>
++    </div>
++  )
++}
