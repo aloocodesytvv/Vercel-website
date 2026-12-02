@@ -9,11 +9,25 @@ import { DaysLeftChip } from './tournament-bits'
 
 // Homepage tournament slider: an auto-rolling row of poster cards. Tapping
 // a poster goes to the tournament list page. CSS animation only — no JS
-// timer, no library. When there are no tournaments the section is not
-// rendered at all (the homepage hides it), so this never shows an empty
-// slider or a placeholder.
+// timer, no library. With no tournaments yet, the section still renders —
+// heading plus an empty state — so the slider is visible before the first
+// tournament is ever listed.
 export function TournamentSlider({ tournaments }: { tournaments: PublicTournament[] }) {
-  if (tournaments.length === 0) return null
+  if (tournaments.length === 0) {
+    return (
+      <section id="tournaments" className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32">
+        <SectionHeading index="03" eyebrow="Tournaments" title={<>Play. <span className="text-ember">Win.</span> Rise.</>}>
+          Tournaments hosted by the community, listed here.
+        </SectionHeading>
+        <div className="mt-12 rounded-2xl border border-dashed border-white/15 p-8">
+          <p className="text-sm text-mute">No tournaments open right now — check back soon.</p>
+          <Link href="/tournaments" className={`${btn.ghost} mt-5`}>
+            See all tournaments
+          </Link>
+        </div>
+      </section>
+    )
+  }
   // The track holds the posters twice and slides by half its width, so the
   // loop is seamless. With very few tournaments, repeat the set so the row
   // is wide enough to fill the screen.

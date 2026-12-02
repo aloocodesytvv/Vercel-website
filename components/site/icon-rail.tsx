@@ -14,6 +14,8 @@ type RailItem = {
   href?: string
   label: string
   icon?: LucideIcon
+  // Extra class for a Lucide icon (e.g. a gold tint).
+  iconClassName?: string
   // User-supplied icon image (public/icons/*.png). Renders instead of `icon`.
   img?: string
   disabled?: boolean
@@ -23,6 +25,7 @@ type RailItem = {
 const items: RailItem[] = [
   { href: '/', label: 'Home', img: '/icons/icon-home.png' },
   { href: '/board', label: 'Board', img: '/icons/icon-board.png' },
+  { href: '/tournaments', label: 'Tournaments', img: '/icons/icon-tournaments.png' },
   { href: '/recruitment', label: 'Recruitment', img: '/icons/icon-recruitment.png' },
   { href: '/partners', label: 'Partners', img: '/icons/icon-partners.png' },
   { href: '/faq', label: 'FAQ', img: '/icons/icon-faq.png' },
@@ -41,6 +44,7 @@ const HOME_SECTIONS = [
   { id: 'top', rail: '/', label: 'Home' },
   { id: 'about', rail: '/', label: 'About us' },
   { id: 'roles', rail: '/', label: 'Open roles' },
+  { id: 'tournaments', rail: '/tournaments', label: 'Tournaments' },
   { id: 'process', rail: '/', label: 'How it works' },
   { id: 'news', rail: '/', label: 'News' },
   { id: 'partners', rail: '/partners', label: 'Partners' },
@@ -59,7 +63,7 @@ function RailLink({ item, active, vertical }: { item: RailItem; active: boolean;
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.img} alt="" aria-hidden="true" className="size-5" />
       ) : (
-        item.icon && <item.icon className="size-5" />
+        item.icon && <item.icon className={cn('size-5', item.iconClassName)} />
       )}
       <span className="text-[0.55rem] font-bold uppercase tracking-[0.12em] leading-none">{item.label}</span>
       {item.disabledNote && <span className="text-[0.5rem] font-bold uppercase tracking-widest text-ember">{item.disabledNote}</span>}
@@ -200,17 +204,16 @@ export function IconRail() {
             <RailLink key={`${item.label}-${item.href}`} item={item} active={isActive(item.href)} vertical />
           ))}
         </div>
-        <div className="mt-auto flex w-full flex-col items-center border-t border-white/10 pt-3">
+        <div className="mt-auto flex w-full flex-col items-center gap-4 border-t border-white/10 pt-3">
+          {/* Partnered with Vantaura Esports — vertical label above the
+              socials, so Discord and Instagram sit at the very bottom. */}
+          <span className="mt-4 whitespace-nowrap text-[0.625rem] font-bold uppercase tracking-[0.34em] text-gold [writing-mode:vertical-rl] rotate-180">
+            Partnered with <span className="text-[#b9b2a4]">Vantaura Esports</span>
+          </span>
           {socials.map((item) => (
             <RailLink key={item.label} item={item} active={false} vertical />
           ))}
         </div>
-
-        {/* Partnered with Vantaura Esports — vertical label at the rail's foot,
-            same as the homepage preview: gold, "Vantaura Esports" muted. */}
-        <span className="mt-4 whitespace-nowrap text-[0.625rem] font-bold uppercase tracking-[0.34em] text-gold [writing-mode:vertical-rl] rotate-180">
-          Partnered with <span className="text-[#b9b2a4]">Vantaura Esports</span>
-        </span>
       </nav>
 
       {/* Pop-out label: names the homepage section in view. Desktop only;

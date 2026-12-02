@@ -28,11 +28,9 @@ export default async function HomePage() {
       <Reveal>
         <RolesGrid />
       </Reveal>
-      {tournaments.length > 0 && (
-        <Reveal>
-          <TournamentSlider tournaments={tournaments} />
-        </Reveal>
-      )}
+      <Reveal>
+        <TournamentSlider tournaments={tournaments} />
+      </Reveal>
       <Reveal>
         <News />
       </Reveal>
