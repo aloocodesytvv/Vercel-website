@@ -1,0 +1,28 @@
+name: Apply patch
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apply-patch.yml'
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hero-selena-poster
+      - name: Apply patch
+        run: |
+          git apply hero-selena-poster.patch
+          rm hero-selena-poster.patch
+          rm .github/workflows/apply-patch.yml
+          git config user.name "aloocodesytvv"
+          git config user.email "khaogealoo780@gmail.com"
+          git add -A
+          git commit -m "Hero loading frame shows Selena, not Ling"
+          git push
