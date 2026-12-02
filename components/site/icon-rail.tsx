@@ -5,13 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
   Camera,
-  CircleHelp,
-  ClipboardList,
-  Handshake,
-  Home,
-  LayoutGrid,
   MessageCircle,
-  MessageSquareText,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -19,18 +13,20 @@ import { cn } from '@/lib/utils'
 type RailItem = {
   href?: string
   label: string
-  icon: LucideIcon
+  icon?: LucideIcon
+  // User-supplied icon image (public/icons/*.png). Renders instead of `icon`.
+  img?: string
   disabled?: boolean
   disabledNote?: string
 }
 
 const items: RailItem[] = [
-  { href: '/', label: 'Home', icon: Home },
-  { href: '/board', label: 'Board', icon: LayoutGrid },
-  { href: '/recruitment', label: 'Recruitment', icon: ClipboardList },
-  { href: '/partners', label: 'Partners', icon: Handshake },
-  { href: '/faq', label: 'FAQ', icon: CircleHelp },
-  { href: '/contact', label: 'Contact', icon: MessageSquareText },
+  { href: '/', label: 'Home', img: '/icons/icon-home.png' },
+  { href: '/board', label: 'Board', img: '/icons/icon-board.png' },
+  { href: '/recruitment', label: 'Recruitment', img: '/icons/icon-recruitment.png' },
+  { href: '/partners', label: 'Partners', img: '/icons/icon-partners.png' },
+  { href: '/faq', label: 'FAQ', img: '/icons/icon-faq.png' },
+  { href: '/contact', label: 'Contact', img: '/icons/icon-contact.png' },
 ]
 
 const socials: RailItem[] = [
@@ -59,7 +55,12 @@ function RailLink({ item, active, vertical }: { item: RailItem; active: boolean;
   const key = item.href ?? item.label
   const body = (
     <>
-      <item.icon className="size-5" />
+      {item.img ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.img} alt="" aria-hidden="true" className="size-5" />
+      ) : (
+        item.icon && <item.icon className="size-5" />
+      )}
       <span className="text-[0.55rem] font-bold uppercase tracking-[0.12em] leading-none">{item.label}</span>
       {item.disabledNote && <span className="text-[0.5rem] font-bold uppercase tracking-widest text-ember">{item.disabledNote}</span>}
       {/* Mobile bottom bar: a small gold underline under the active item. */}
