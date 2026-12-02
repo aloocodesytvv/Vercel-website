@@ -1,0 +1,253 @@
+diff --git a/app/(site)/page.tsx b/app/(site)/page.tsx
+index 4da7e49f..1a08276c 100644
+--- a/app/(site)/page.tsx
++++ b/app/(site)/page.tsx
+@@ -28,11 +28,9 @@ export default async function HomePage() {
+       <Reveal>
+         <RolesGrid />
+       </Reveal>
+-      {tournaments.length > 0 && (
+-        <Reveal>
+-          <TournamentSlider tournaments={tournaments} />
+-        </Reveal>
+-      )}
++      <Reveal>
++        <TournamentSlider tournaments={tournaments} />
++      </Reveal>
+       <Reveal>
+         <News />
+       </Reveal>
+diff --git a/components/site/icon-rail.tsx b/components/site/icon-rail.tsx
+index f0c0d79b..d30ab197 100644
+--- a/components/site/icon-rail.tsx
++++ b/components/site/icon-rail.tsx
+@@ -14,6 +14,8 @@ type RailItem = {
+   href?: string
+   label: string
+   icon?: LucideIcon
++  // Extra class for a Lucide icon (e.g. a gold tint).
++  iconClassName?: string
+   // User-supplied icon image (public/icons/*.png). Renders instead of `icon`.
+   img?: string
+   disabled?: boolean
+@@ -23,6 +25,7 @@ type RailItem = {
+ const items: RailItem[] = [
+   { href: '/', label: 'Home', img: '/icons/icon-home.png' },
+   { href: '/board', label: 'Board', img: '/icons/icon-board.png' },
++  { href: '/tournaments', label: 'Tournaments', img: '/icons/icon-tournaments.png' },
+   { href: '/recruitment', label: 'Recruitment', img: '/icons/icon-recruitment.png' },
+   { href: '/partners', label: 'Partners', img: '/icons/icon-partners.png' },
+   { href: '/faq', label: 'FAQ', img: '/icons/icon-faq.png' },
+@@ -41,6 +44,7 @@ const HOME_SECTIONS = [
+   { id: 'top', rail: '/', label: 'Home' },
+   { id: 'about', rail: '/', label: 'About us' },
+   { id: 'roles', rail: '/', label: 'Open roles' },
++  { id: 'tournaments', rail: '/tournaments', label: 'Tournaments' },
+   { id: 'process', rail: '/', label: 'How it works' },
+   { id: 'news', rail: '/', label: 'News' },
+   { id: 'partners', rail: '/partners', label: 'Partners' },
+@@ -59,7 +63,7 @@ function RailLink({ item, active, vertical }: { item: RailItem; active: boolean;
+         // eslint-disable-next-line @next/next/no-img-element
+         <img src={item.img} alt="" aria-hidden="true" className="size-5" />
+       ) : (
+-        item.icon && <item.icon className="size-5" />
++        item.icon && <item.icon className={cn('size-5', item.iconClassName)} />
+       )}
+       <span className="text-[0.55rem] font-bold uppercase tracking-[0.12em] leading-none">{item.label}</span>
+       {item.disabledNote && <span className="text-[0.5rem] font-bold uppercase tracking-widest text-ember">{item.disabledNote}</span>}
+@@ -200,17 +204,16 @@ export function IconRail() {
+             <RailLink key={`${item.label}-${item.href}`} item={item} active={isActive(item.href)} vertical />
+           ))}
+         </div>
+-        <div className="mt-auto flex w-full flex-col items-center border-t border-white/10 pt-3">
++        <div className="mt-auto flex w-full flex-col items-center gap-4 border-t border-white/10 pt-3">
++          {/* Partnered with Vantaura Esports — vertical label above the
++              socials, so Discord and Instagram sit at the very bottom. */}
++          <span className="mt-4 whitespace-nowrap text-[0.625rem] font-bold uppercase tracking-[0.34em] text-gold [writing-mode:vertical-rl] rotate-180">
++            Partnered with <span className="text-[#b9b2a4]">Vantaura Esports</span>
++          </span>
+           {socials.map((item) => (
+             <RailLink key={item.label} item={item} active={false} vertical />
+           ))}
+         </div>
+-
+-        {/* Partnered with Vantaura Esports — vertical label at the rail's foot,
+-            same as the homepage preview: gold, "Vantaura Esports" muted. */}
+-        <span className="mt-4 whitespace-nowrap text-[0.625rem] font-bold uppercase tracking-[0.34em] text-gold [writing-mode:vertical-rl] rotate-180">
+-          Partnered with <span className="text-[#b9b2a4]">Vantaura Esports</span>
+-        </span>
+       </nav>
+ 
+       {/* Pop-out label: names the homepage section in view. Desktop only;
+diff --git a/components/tournaments/tournament-slider.tsx b/components/tournaments/tournament-slider.tsx
+index 3a91a9c3..08b5af2c 100644
+--- a/components/tournaments/tournament-slider.tsx
++++ b/components/tournaments/tournament-slider.tsx
+@@ -9,11 +9,25 @@ import { DaysLeftChip } from './tournament-bits'
+ 
+ // Homepage tournament slider: an auto-rolling row of poster cards. Tapping
+ // a poster goes to the tournament list page. CSS animation only — no JS
+-// timer, no library. When there are no tournaments the section is not
+-// rendered at all (the homepage hides it), so this never shows an empty
+-// slider or a placeholder.
++// timer, no library. With no tournaments yet, the section still renders —
++// heading plus an empty state — so the slider is visible before the first
++// tournament is ever listed.
+ export function TournamentSlider({ tournaments }: { tournaments: PublicTournament[] }) {
+-  if (tournaments.length === 0) return null
++  if (tournaments.length === 0) {
++    return (
++      <section id="tournaments" className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32">
++        <SectionHeading index="03" eyebrow="Tournaments" title={<>Play. <span className="text-ember">Win.</span> Rise.</>}>
++          Tournaments hosted by the community, listed here.
++        </SectionHeading>
++        <div className="mt-12 rounded-2xl border border-dashed border-white/15 p-8">
++          <p className="text-sm text-mute">No tournaments open right now — check back soon.</p>
++          <Link href="/tournaments" className={`${btn.ghost} mt-5`}>
++            See all tournaments
++          </Link>
++        </div>
++      </section>
++    )
++  }
+   // The track holds the posters twice and slides by half its width, so the
+   // loop is seamless. With very few tournaments, repeat the set so the row
+   // is wide enough to fill the screen.
+diff --git a/public/icons/icon-tournaments.png b/public/icons/icon-tournaments.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..66d23a426942b9d17ff989121eaa709b02345e7b
+GIT binary patch
+literal 6666
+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
+G^#1^#*hg~!
+
+literal 0
+HcmV?d00001
+
