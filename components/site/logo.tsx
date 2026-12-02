@@ -15,12 +15,16 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, wordmark = false }: { className?: string; wordmark?: boolean }) {
   return (
     <span className={cn('inline-flex items-center gap-3', className)}>
       <LogoMark />
       <span className="flex flex-col leading-none">
-        <span className="font-display text-xl font-extrabold uppercase italic tracking-tight text-bone">{site.name}</span>
+        {wordmark ? (
+          <Image src="/ashen-wings-wordmark.png" alt="Ashen Wings" width={969} height={222} className="h-8 w-auto" />
+        ) : (
+          <span className="font-display text-xl font-extrabold uppercase italic tracking-tight text-bone">{site.name}</span>
+        )}
         <span className="mt-1 text-[0.6rem] font-semibold uppercase tracking-[0.35em] text-ember">MLBB Esports</span>
       </span>
     </span>

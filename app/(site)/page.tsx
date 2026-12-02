@@ -43,13 +43,13 @@ export default async function HomePage() {
       </Reveal>
       <SectionDivider />
       <Reveal>
-        <div className="bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(201,123,45,0.09),transparent_70%)]">
+        <div id="academy" className="bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(201,123,45,0.09),transparent_70%)]">
           <Academy showCta />
         </div>
       </Reveal>
       <SectionDivider />
       <Reveal>
-        <section className="bg-panel">
+        <section id="faq" className="bg-panel">
           <div className="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.3fr]">
             <div className="flex flex-col gap-6">
               <SectionHeading index="06" eyebrow="Questions" title={<>Quick <span className="text-ember">answers.</span></>}>
