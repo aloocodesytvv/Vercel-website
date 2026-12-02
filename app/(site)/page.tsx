@@ -11,20 +11,14 @@ import { Academy } from '@/components/site/academy'
 import { Reveal } from '@/components/site/reveal'
 import { SectionDivider } from '@/components/site/section-divider'
 import { SectionHeading } from '@/components/site/section-heading'
-import { getApprovedBoardPosts } from '@/lib/db'
 import { faqs } from '@/lib/site'
 import { btn } from '@/lib/ui'
 
-// Cached for 60 seconds — the featured board posts are rendered on the
-// server, so Google sees them and the slider needs no client-side fetch.
-export const revalidate = 60
-
 export default async function HomePage() {
   const preview = faqs[0].items.slice(0, 4)
-  const featured = await getApprovedBoardPosts(true)
   return (
     <>
-      <Hero featuredPosts={featured} />
+      <Hero />
       <SectionDivider />
       <Reveal>
         <About />
