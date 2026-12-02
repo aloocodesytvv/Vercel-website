@@ -1,0 +1,28 @@
+name: Apply patch
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/apply-patch.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+      - name: Apply patch
+        run: git apply hotfix.patch
+      - name: Remove patch and workflow files
+        run: rm hotfix.patch .github/workflows/apply-patch.yml
+      - name: Commit and push applied changes
+        run: |
+          git config user.name "aloocodesytvv"
+          git config user.email "khaogealoo780@gmail.com"
+          git add -A
+          git commit -m "Hotfix: tank in Roam, Ling hero crop, gold rail icons"
+          git push
