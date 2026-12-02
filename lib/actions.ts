@@ -7,7 +7,7 @@ import { adminConfigured, assertAdmin, checkPassword, createSession, destroySess
 import { ensureSchema, getSql } from './db'
 import { isOverLimit, recordHit } from './rate-limit'
 import { boardBannerFor, statuses } from './site'
-import { cleanBoardPost, validateBoardPost, type BoardPostErrors, type BoardPostInput } from './validation'
+import { cleanBoardPost, cleanTournament, validateBoardPost, validateTournament, type BoardPostErrors, type BoardPostInput, type TournamentErrors, type TournamentInput } from './validation'
 
 export type LoginState = { error?: string } | undefined
 
@@ -153,4 +153,89 @@ export async function deleteBoardPostAction(formData: FormData) {
   revalidatePath('/admin/board')
   revalidatePath('/board')
   revalidatePath('/')
+}
+
+// ---- Tournaments (admin only) ----
+// Only the user adds tournaments — he talks to organisers personally, then
+// puts the whole tournament on the site himself from the admin panel. There
+// is no organiser-facing form and no approval flow: it goes live straight
+// away, exactly like an owner-added board post.
+export async function addTournamentAction(input: TournamentInput): Promise<{ ok: boolean; errors?: TournamentErrors }> {
+  await assertAdmin()
+  const cleaned = cleanTournament(input)
+  const errors = validateTournament(cleaned)
+  if (Object.keys(errors).length) return { ok: false, errors }
+  await ensureSchema()
+  const sql = getSql()
+  if (cleaned.featured) await sql`UPDATE tournaments SET featured = FALSE`
+  await sql`INSERT INTO tournaments
+    (title, host_org, poster, dates_label, registration_deadline, prize_pool, format, slots, rules,
+     discord_webhook, discord_invite, featured)
+    VALUES (${cleaned.title}, ${cleaned.hostOrg}, ${cleaned.poster}, ${cleaned.datesLabel},
+      ${cleaned.registrationDeadline || null}, ${Number(cleaned.prizePool)}, ${cleaned.format}, ${Number(cleaned.slots)},
+      ${cleaned.rules}, ${cleaned.discordWebhook}, ${cleaned.discordInvite}, ${cleaned.featured})`
+  revalidatePath('/admin/tournaments')
+  revalidatePath('/tournaments')
+  revalidatePath('/')
+  redirect('/admin/tournaments?added=1')
+}
+
+export async function updateTournamentAction(input: TournamentInput): Promise<{ ok: boolean; errors?: TournamentErrors }> {
+  await assertAdmin()
+  const cleaned = cleanTournament(input)
+  const errors = validateTournament(cleaned)
+  if (!cleaned.id) errors.title = 'Tournament not found.'
+  if (Object.keys(errors).length) return { ok: false, errors }
+  await ensureSchema()
+  const sql = getSql()
+  if (cleaned.featured) await sql`UPDATE tournaments SET featured = FALSE WHERE id <> ${cleaned.id}`
+  await sql`UPDATE tournaments SET
+      title = ${cleaned.title}, host_org = ${cleaned.hostOrg}, poster = ${cleaned.poster},
+      dates_label = ${cleaned.datesLabel}, registration_deadline = ${cleaned.registrationDeadline || null},
+      prize_pool = ${Number(cleaned.prizePool)}, format = ${cleaned.format}, slots = ${Number(cleaned.slots)},
+      rules = ${cleaned.rules}, discord_webhook = ${cleaned.discordWebhook}, discord_invite = ${cleaned.discordInvite},
+      featured = ${cleaned.featured}, updated_at = NOW()
+    WHERE id = ${cleaned.id}`
+  revalidatePath('/admin/tournaments')
+  revalidatePath('/tournaments')
+  revalidatePath('/')
+  redirect(`/admin/tournaments/${cleaned.id}?saved=1`)
+}
+
+export async function deleteTournamentAction(formData: FormData) {
+  await assertAdmin()
+  const id = Number(formData.get('id'))
+  if (!Number.isInteger(id)) return
+  // Registrations go with the tournament (ON DELETE CASCADE).
+  await getSql()`DELETE FROM tournaments WHERE id = ${id}`
+  revalidatePath('/admin/tournaments')
+  revalidatePath('/tournaments')
+  revalidatePath('/')
+}
+
+// Featuring a tournament makes it the big card on the list page. Only one
+// tournament is featured at a time — featuring one unfeatures the rest.
+export async function setTournamentFeaturedAction(formData: FormData) {
+  await assertAdmin()
+  await ensureSchema()
+  const id = Number(formData.get('id'))
+  if (!Number.isInteger(id)) return
+  const sql = getSql()
+  await sql`UPDATE tournaments SET featured = FALSE`
+  await sql`UPDATE tournaments SET featured = TRUE, updated_at = NOW() WHERE id = ${id}`
+  revalidatePath('/admin/tournaments')
+  revalidatePath('/tournaments')
+  revalidatePath('/')
+}
+
+export async function deleteTournamentRegistrationAction(formData: FormData) {
+  await assertAdmin()
+  const id = Number(formData.get('id'))
+  const tournamentId = Number(formData.get('tournamentId'))
+  if (!Number.isInteger(id)) return
+  await getSql()`DELETE FROM tournament_registrations WHERE id = ${id}`
+  revalidatePath('/admin/tournaments')
+  revalidatePath('/tournaments')
+  revalidatePath('/')
+  if (Number.isInteger(tournamentId)) redirect(`/admin/tournaments/${tournamentId}?deleted=1`)
 }

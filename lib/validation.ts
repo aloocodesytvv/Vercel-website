@@ -353,3 +353,179 @@ export function validateBoardPost(input: BoardPostInput): BoardPostErrors {
   }
   return errors
 }
+
+export type TournamentInput = {
+  id?: number
+  title: string
+  hostOrg: string
+  poster: string
+  datesLabel: string
+  registrationDeadline: string
+  prizePool: string
+  format: string
+  slots: string
+  rules: string
+  discordWebhook: string
+  discordInvite: string
+  featured: boolean
+}
+
+export type TournamentErrors = Partial<Record<keyof TournamentInput, string>>
+
+export const emptyTournament: TournamentInput = {
+  title: '',
+  hostOrg: '',
+  poster: '',
+  datesLabel: 'Dates to be announced',
+  registrationDeadline: '',
+  prizePool: '',
+  format: '5v5',
+  slots: '16',
+  rules: '',
+  discordWebhook: '',
+  discordInvite: '',
+  featured: false,
+}
+
+// Posters are uploaded by the admin and downscaled client-side to at most
+// 1080 px wide JPEG. The server-side check is the same idea as the board
+// logo rule: a real image data URI and no bigger than ~700 KB of base64, so
+// a huge upload can never blow up a server-action payload.
+const MAX_POSTER_CHARS = 700_000
+
+export function cleanTournament(raw: Partial<Record<keyof TournamentInput, unknown>>): TournamentInput {
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+  const deadline = text(raw.registrationDeadline, 10)
+  const slots = Math.max(2, Math.min(512, Number(raw.slots) || 16))
+  const prize = Math.max(0, Math.min(100_000_000, Number(raw.prizePool) || 0))
+  return {
+    id: Number(raw.id) || undefined,
+    title: text(raw.title, 120),
+    hostOrg: text(raw.hostOrg, 80),
+    poster: (() => {
+      const rawPoster = typeof raw.poster === 'string' ? raw.poster : ''
+      const isImage = /^(data:image\/(png|jpeg|webp|gif);base64,)/.test(rawPoster)
+      return isImage && rawPoster.length <= MAX_POSTER_CHARS ? rawPoster : ''
+    })(),
+    datesLabel: text(raw.datesLabel, 80) || 'Dates to be announced',
+    registrationDeadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : '',
+    prizePool: String(prize),
+    format: text(raw.format, 20) || '5v5',
+    slots: String(slots),
+    rules: text(raw.rules, 4000),
+    discordWebhook: text(raw.discordWebhook, 300),
+    discordInvite: text(raw.discordInvite, 300),
+    featured: raw.featured === true,
+  }
+}
+
+export function validateTournament(input: TournamentInput): TournamentErrors {
+  const errors: TournamentErrors = {}
+  if (input.title.length < 3) errors.title = 'Give the tournament a title (3+ characters).'
+  if (input.hostOrg.length < 2) errors.hostOrg = 'Enter the host organisation.'
+  if (!input.poster) errors.poster = 'Upload the organiser’s poster.'
+  if (!input.discordWebhook) {
+    errors.discordWebhook = 'Paste the organiser’s Discord webhook — registrations are forwarded there.'
+  } else if (!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(input.discordWebhook)) {
+    errors.discordWebhook = 'That does not look like a Discord webhook URL.'
+  }
+  if (!input.discordInvite) {
+    errors.discordInvite = 'Paste the organiser’s Discord invite link — it is the “Check on Discord” button after registration.'
+  } else if (!/^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]+$/.test(input.discordInvite)) {
+    errors.discordInvite = 'That does not look like a Discord invite link (discord.gg/...).'
+  }
+  if (input.registrationDeadline) {
+    const picked = new Date(`${input.registrationDeadline}T00:00:00`)
+    if (Number.isNaN(picked.getTime())) errors.registrationDeadline = 'Pick a valid date.'
+  }
+  if (Number(input.slots) < 2 || Number(input.slots) > 512) errors.slots = 'Slots must be between 2 and 512.'
+  if (Number(input.prizePool) < 0) errors.prizePool = 'Prize pool cannot be negative.'
+  return errors
+}
+
+export type TournamentPlayerInput = {
+  label: string
+  ign: string
+  gameId: string
+  role: string
+  discord: string
+}
+
+export type TournamentRegistrationInput = {
+  teamName: string
+  teamTag: string
+  players: TournamentPlayerInput[]
+  fillerDiscord: string
+  fillerWhatsapp: string
+  website: string
+}
+
+export type TournamentRegistrationErrors = Partial<Record<'teamName' | 'teamTag' | 'fillerDiscord' | 'fillerWhatsapp' | 'players', string>> & {
+  playerErrors?: Partial<Record<'ign' | 'gameId' | 'role' | 'discord', string>>[]
+}
+
+export const tournamentPlayerLabels = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Substitute']
+
+export const emptyTournamentRegistration: TournamentRegistrationInput = {
+  teamName: '',
+  teamTag: '',
+  players: tournamentPlayerLabels.map((label) => ({ label, ign: '', gameId: '', role: '', discord: '' })),
+  fillerDiscord: '',
+  fillerWhatsapp: '',
+  website: '',
+}
+
+export const tournamentRoles = [
+  { value: 'exp', label: 'EXP' },
+  { value: 'gold', label: 'Gold' },
+  { value: 'jungle', label: 'Jungle' },
+  { value: 'mid', label: 'Mid' },
+  { value: 'roam', label: 'Roam' },
+]
+
+export function cleanTournamentRegistration(raw: Partial<Record<keyof TournamentRegistrationInput, unknown>>): TournamentRegistrationInput {
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+  const rawPlayers = Array.isArray(raw.players) ? raw.players : []
+  const players = tournamentPlayerLabels.map((label, index) => {
+    const item = (rawPlayers[index] ?? {}) as Partial<TournamentPlayerInput>
+    return {
+      label,
+      ign: text(item.ign, 40),
+      gameId: text(item.gameId, 20),
+      role: tournamentRoles.some((role) => role.value === item.role) ? String(item.role) : '',
+      discord: text(item.discord, 40),
+    }
+  })
+  return {
+    teamName: text(raw.teamName, 60),
+    teamTag: text(raw.teamTag, 10),
+    players,
+    fillerDiscord: text(raw.fillerDiscord, 40),
+    fillerWhatsapp: text(raw.fillerWhatsapp, 20),
+    website: text(raw.website, 100),
+  }
+}
+
+export function validateTournamentRegistration(input: TournamentRegistrationInput): TournamentRegistrationErrors {
+  const errors: TournamentRegistrationErrors = {}
+  if (input.teamName.length < 2) errors.teamName = 'Enter your team name.'
+  if (input.teamTag.length > 10) errors.teamTag = 'Keep the tag under 10 characters.'
+  const playerErrors: TournamentRegistrationErrors['playerErrors'] = []
+  let anyPlayerError = false
+  input.players.forEach((player, index) => {
+    const per: Partial<Record<'ign' | 'gameId' | 'role' | 'discord', string>> = {}
+    if (player.ign.length < 2) per.ign = 'Enter the in-game name.'
+    if (!/^\d{5,15}$/.test(player.gameId)) per.gameId = 'Game ID should be numbers only (5–15 digits).'
+    if (!tournamentRoles.some((role) => role.value === player.role)) per.role = 'Choose a role.'
+    if (player.discord.length < 2) per.discord = 'Enter the Discord ID.'
+    playerErrors[index] = per
+    if (Object.keys(per).length) anyPlayerError = true
+  })
+  if (anyPlayerError) {
+    errors.players = 'Check every player — each one needs an in-game name, game ID, role and Discord ID.'
+    errors.playerErrors = playerErrors
+  }
+  if (input.fillerDiscord.length < 2) errors.fillerDiscord = 'Enter your Discord ID.'
+  if (!/^[+\d][\d\s-]{7,17}$/.test(input.fillerWhatsapp)) errors.fillerWhatsapp = 'Enter a valid WhatsApp number.'
+  return errors
+}

@@ -79,6 +79,44 @@ export type BoardPostRow = {
   updated_at: string
 }
 
+export type TournamentRow = {
+  id: number
+  title: string
+  host_org: string
+  poster: string
+  dates_label: string
+  registration_deadline: string | null
+  prize_pool: number
+  format: string
+  slots: number
+  rules: string
+  discord_webhook: string
+  discord_invite: string
+  featured: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type TournamentRegistrationRow = {
+  id: number
+  tournament_id: number
+  team_name: string
+  team_tag: string
+  players: string
+  filler_discord: string
+  filler_whatsapp: string
+  discord_sent: boolean
+  created_at: string
+}
+
+export type TournamentPlayer = {
+  label: string
+  ign: string
+  gameId: string
+  role: string
+  discord: string
+}
+
 export function getSql() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is not configured')
@@ -193,6 +231,35 @@ export function ensureSchema() {
       // Existing rows keep featured_until NULL, which the featured rule treats
       // as still featured while featured_days > 0.
       await sql`ALTER TABLE board_posts ADD COLUMN IF NOT EXISTS featured_until TIMESTAMPTZ`
+      await sql`CREATE TABLE IF NOT EXISTS tournaments (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        host_org TEXT NOT NULL DEFAULT '',
+        poster TEXT NOT NULL DEFAULT '',
+        dates_label TEXT NOT NULL DEFAULT 'Dates to be announced',
+        registration_deadline DATE,
+        prize_pool INTEGER NOT NULL DEFAULT 0,
+        format TEXT NOT NULL DEFAULT '5v5',
+        slots INTEGER NOT NULL DEFAULT 16,
+        rules TEXT NOT NULL DEFAULT '',
+        discord_webhook TEXT NOT NULL DEFAULT '',
+        discord_invite TEXT NOT NULL DEFAULT '',
+        featured BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`
+      await sql`CREATE TABLE IF NOT EXISTS tournament_registrations (
+        id SERIAL PRIMARY KEY,
+        tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+        team_name TEXT NOT NULL,
+        team_tag TEXT NOT NULL DEFAULT '',
+        players JSONB NOT NULL DEFAULT '[]'::jsonb,
+        filler_discord TEXT NOT NULL DEFAULT '',
+        filler_whatsapp TEXT NOT NULL DEFAULT '',
+        discord_sent BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`
+      await sql`CREATE INDEX IF NOT EXISTS tournament_registrations_tournament_idx ON tournament_registrations (tournament_id, created_at DESC)`
     })().catch((error) => {
       ready = null
       throw error
@@ -262,6 +329,92 @@ export function toPublicBoardPost(row: BoardPostRow): PublicBoardPost {
     featuredUntil: row.featured_until,
     createdAt: row.created_at,
   }
+}
+
+// Days left to register, counted to the end of the deadline day. Null when
+// the tournament has no deadline — registration stays open until slots fill.
+export function tournamentDaysLeft(deadline: string | null): number | null {
+  if (!deadline) return null
+  const end = new Date(`${deadline}T23:59:59`).getTime()
+  if (Number.isNaN(end)) return null
+  return Math.ceil((end - Date.now()) / 86400000)
+}
+
+export const formatPrize = (prizePool: number) => (prizePool > 0 ? `₹${prizePool.toLocaleString('en-IN')}` : 'TBA')
+
+// The public shape of a tournament — what the pages and API routes render.
+// filled counts team registrations (one team = one slot).
+export type PublicTournament = {
+  id: number
+  title: string
+  hostOrg: string
+  poster: string
+  datesLabel: string
+  registrationDeadline: string | null
+  daysLeft: number | null
+  prizePool: number
+  prizeLabel: string
+  format: string
+  slots: number
+  filled: number
+  rules: string[]
+  discordInvite: string
+  featured: boolean
+  isOpen: boolean
+  createdAt: string
+}
+
+export function toPublicTournament(row: TournamentRow & { filled?: number }): PublicTournament {
+  const filled = row.filled ?? 0
+  const daysLeft = tournamentDaysLeft(row.registration_deadline)
+  return {
+    id: row.id,
+    title: row.title,
+    hostOrg: row.host_org,
+    poster: row.poster,
+    datesLabel: row.dates_label,
+    registrationDeadline: row.registration_deadline,
+    daysLeft,
+    prizePool: row.prize_pool,
+    prizeLabel: formatPrize(row.prize_pool),
+    format: row.format,
+    slots: row.slots,
+    filled,
+    rules: row.rules
+      .split('\n')
+      .map((rule) => rule.trim())
+      .filter(Boolean),
+    discordInvite: row.discord_invite,
+    featured: row.featured,
+    isOpen: (daysLeft === null || daysLeft >= 0) && filled < row.slots,
+    createdAt: row.created_at,
+  }
+}
+
+// Server-side tournament list for the homepage slider, the list page and the
+// API route, so the tournaments are in the HTML Google and visitors see —
+// no client-side fetch, no loading spinner. Never throws: if the database is
+// unreachable (e.g. at build time) it returns an empty list and the pages
+// render their empty state.
+export async function getPublicTournaments(): Promise<PublicTournament[]> {
+  try {
+    await ensureSchema()
+    const sql = getSql()
+    const rows = (await sql`SELECT t.*, COALESCE(COUNT(r.id), 0)::int AS filled
+      FROM tournaments t
+      LEFT JOIN tournament_registrations r ON r.tournament_id = t.id
+      GROUP BY t.id
+      ORDER BY t.featured DESC, t.created_at DESC`) as (TournamentRow & { filled: number })[]
+    return rows.map(toPublicTournament)
+  } catch (error) {
+    console.error('[tournaments] failed to load for render', error)
+    return []
+  }
+}
+
+export async function getPublicTournament(id: number): Promise<PublicTournament | null> {
+  const all = await getPublicTournaments()
+  return all.find((tournament) => tournament.id === id) ?? null
 }
 
 // Server-side board list for the board page and the homepage slider, so the
