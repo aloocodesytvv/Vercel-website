@@ -1,0 +1,18 @@
+diff --git a/components/home/hero.tsx b/components/home/hero.tsx
+index 77a2b674..a540a013 100644
+--- a/components/home/hero.tsx
++++ b/components/home/hero.tsx
+@@ -93,8 +93,11 @@ export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
+             </div>
+           </div>
+ 
+-          {/* Desktop only: shifted down so the card clears Selena's face in the hero video */}
+-          <div className="lg:translate-y-24">
++          {/* Shifted down so the card clears Selena's face in the hero video.
++              md (64px) covers phone-in-desktop-mode (980px viewport, below lg);
++              lg (160px) is what actually clears her chin on real desktops, where
++              96px left ~50px of her lower face behind the card. */}
++          <div className="md:translate-y-16 lg:translate-y-40">
+             <FeaturedSlider initialPosts={featuredPosts} />
+           </div>
+         </div>
