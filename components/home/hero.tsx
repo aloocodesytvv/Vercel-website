@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { site } from '@/lib/site'
@@ -16,13 +15,31 @@ const steps = [
 export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
   return (
     <section id="top" className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
-      <Image
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 h-full w-full animate-hero-art-in object-cover object-[70%_center] motion-reduce:hidden max-md:hidden md:object-[65%_center]"
+      >
+        <source src="/art/hero-selena-entrance.webm" type="video/webm" />
+        <source src="/art/hero-selena-entrance.mp4" type="video/mp4" />
+      </video>
+      {/* Ling still image underneath: shows while the video loads, and instead of the video under reduced motion */}
+      <img
         src="/art/landing-ling.webp"
         alt="Ling in Serene Plume splash art from Mobile Legends: Bang Bang"
-        fill
-        priority
-        sizes="100vw"
-        className="-z-20 animate-hero-art-in object-cover object-[40%_center] md:object-[65%_center]"
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[40%_center] max-md:hidden md:object-[65%_center]"
+      />
+      {/* Phones only (below md): static Selena art instead of the video — the video's portrait crop showed only her head */}
+      <img
+        src="/art/landing-selena.webp"
+        alt="Selena in Silverbolt Raiko splash art from Mobile Legends: Bang Bang"
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 h-full w-full animate-hero-art-in object-cover object-[70%_25%] md:hidden"
       />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/50 to-ink/10 md:via-ink/40 md:to-transparent" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/45" />
@@ -76,7 +93,10 @@ export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
             </div>
           </div>
 
-          <FeaturedSlider initialPosts={featuredPosts} />
+          {/* Desktop only: shifted down so the card clears Selena's face in the hero video */}
+          <div className="lg:translate-y-24">
+            <FeaturedSlider initialPosts={featuredPosts} />
+          </div>
         </div>
 
         <p className="mt-14 animate-fade-up text-[0.65rem] font-bold uppercase tracking-[0.25em] text-mute md:mt-20" style={{ animationDelay: '600ms' }}>
