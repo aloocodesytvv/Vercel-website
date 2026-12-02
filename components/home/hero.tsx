@@ -15,7 +15,7 @@ const steps = [
 
 export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
   return (
-    <section className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
+    <section id="top" className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
       <Image
         src="/art/hero-pharsa.webp"
         alt="Pharsa in Empress Phoenix splash art from Mobile Legends: Bang Bang"
