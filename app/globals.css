@@ -119,6 +119,13 @@
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
 
+/* Angled parallelogram for secondary buttons: cut on the left-top and
+   right-bottom edges. Pairs with the pill primary and soft-rounded dark
+   shapes in lib/ui.ts — one small button-shape set, site-wide. */
+@utility clip-slant {
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
 @utility text-outline {
   color: transparent;
   -webkit-text-stroke: 1.5px currentColor;
