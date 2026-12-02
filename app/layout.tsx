@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Barlow_Condensed, Libre_Franklin, Newsreader } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
 import { siteUrl, site } from '@/lib/site'
+import { Entrance } from '@/components/site/entrance'
 import './globals.css'
 
 const libre = Libre_Franklin({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-libre' })
@@ -42,6 +43,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${libre.variable} ${newsreader.variable} ${barlow.variable}`}>
       <body className="min-h-svh bg-ink text-bone antialiased">
+        <Entrance />
+        {/* No-JS fallback: without JS the Entrance component never runs, so
+            .entrance-done is never added — this restores the hero entrance
+            instead of leaving it held invisible by the rule above. */}
+        <noscript>
+          <style>{`html:not(.entrance-done) #top .animate-hero-art-in { animation: var(--animate-hero-art-in) !important; opacity: 1 !important; } html:not(.entrance-done) #top .animate-fade-up { animation: var(--animate-fade-up) !important; opacity: 1 !important; }`}</style>
+        </noscript>
         {children}
         <Analytics />
       </body>
