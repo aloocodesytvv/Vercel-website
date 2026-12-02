@@ -120,6 +120,45 @@ export async function sendMessageToDiscord(message: MessageRow) {
   return post({ username: 'Ashen Wings  ·  Inbox', embeds: [embed] })
 }
 
+export async function sendTournamentRegistrationToDiscord(
+  webhookUrl: string,
+  tournament: { id: number; title: string; hostOrg: string },
+  registration: { teamName: string; teamTag: string; players: { label: string; ign: string; gameId: string; role: string; discord: string }[]; fillerDiscord: string; fillerWhatsapp: string },
+) {
+  if (!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(webhookUrl)) return false
+  const base = siteUrl()
+  const playerLines = registration.players
+    .map((player) => `**${player.label}** — ${cut(player.ign, 40)} · ID \`${player.gameId.replace(/`/g, "'")}\` · ${player.role} · ${mono(player.discord)}`)
+    .join('\n')
+  const embed: Embed = {
+    author: { name: 'ASHEN WINGS  ·  TOURNAMENT REGISTRATION' },
+    title: `New team registered  ·  ${cut(tournament.title, 80)}`,
+    url: `${base}/tournaments/${tournament.id}`,
+    description: `## ${cut(registration.teamName, 60)}${registration.teamTag ? `  ·  [${cut(registration.teamTag, 10)}]` : ''}\n${quote(playerLines, 1500)}`,
+    color: 0x4f8ef7,
+    fields: [
+      { name: '▸ Tournament', value: `**${cut(tournament.title, 80)}**${tournament.hostOrg ? `\nHosted by ${cut(tournament.hostOrg, 60)}` : ''}`, inline: true },
+      { name: '▸ Filled by', value: `${mono(registration.fillerDiscord)}\nWhatsApp: ${mono(registration.fillerWhatsapp)}`, inline: true },
+      { name: '▸ Review in dashboard', value: `[Open the tournament](${base}/admin/tournaments/${tournament.id})` },
+    ],
+    footer: { text: `Ashen Wings  ·  ${cut(tournament.title, 60)}  ·  Rise from the ashes.` },
+    timestamp: new Date().toISOString(),
+  }
+  try {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'Ashen Wings  ·  Tournaments', allowed_mentions: { parse: [] }, embeds: [embed] }),
+      signal: AbortSignal.timeout(6000),
+    })
+    if (!response.ok) console.error('[discord] organiser webhook responded', response.status)
+    return response.ok
+  } catch (error) {
+    console.error('[discord] organiser webhook failed', error)
+    return false
+  }
+}
+
 export async function sendBoardPostToDiscord(row: BoardPostRow) {
   const base = siteUrl()
   const category = getBoardCategory(row.category)?.label ?? row.category

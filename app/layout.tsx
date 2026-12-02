@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Barlow_Condensed, Libre_Franklin, Newsreader } from 'next/font/google'
+import { Anton, Barlow_Condensed, Libre_Franklin, Newsreader } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
 import { siteUrl, site } from '@/lib/site'
 import { Entrance } from '@/components/site/entrance'
@@ -13,6 +13,8 @@ const barlow = Barlow_Condensed({
   style: ['normal', 'italic'],
   variable: '--font-barlow',
 })
+// Anton — the ONE display font for tournament titles (list + detail pages).
+const anton = Anton({ subsets: ['latin'], weight: ['400'], variable: '--font-anton' })
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -41,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${libre.variable} ${newsreader.variable} ${barlow.variable}`}>
+    <html lang="en" className={`${libre.variable} ${newsreader.variable} ${barlow.variable} ${anton.variable}`}>
       <body className="min-h-svh bg-ink text-bone antialiased">
         <Entrance />
         {/* No-JS fallback: without JS the Entrance component never runs, so

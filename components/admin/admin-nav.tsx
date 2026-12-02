@@ -8,10 +8,12 @@ export function AdminNav({
   unreadMessages,
   newApplications,
   pendingBoard,
+  tournamentRegistrations,
 }: {
   unreadMessages: number
   newApplications: number
   pendingBoard: number
+  tournamentRegistrations: number
 }) {
   const pathname = usePathname()
   const links = [
@@ -19,6 +21,7 @@ export function AdminNav({
     { href: '/admin/applications', label: 'Applications', badge: newApplications, exact: false },
     { href: '/admin/messages', label: 'Messages', badge: unreadMessages, exact: false },
     { href: '/admin/board', label: 'Board', badge: pendingBoard, exact: false },
+    { href: '/admin/tournaments', label: 'Tournaments', badge: tournamentRegistrations, exact: false },
   ]
   return (
     <nav aria-label="Admin" className="-mx-5 flex gap-1 overflow-x-auto px-5 md:mx-0 md:px-0">

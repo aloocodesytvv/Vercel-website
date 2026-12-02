@@ -5,17 +5,19 @@ import { FaqList } from '@/components/home/faq-list'
 import { Hero } from '@/components/home/hero'
 import { News } from '@/components/home/news'
 import { Partners } from '@/components/home/partners'
-import { Process } from '@/components/home/process'
 import { RolesGrid } from '@/components/home/roles-grid'
 import { Academy } from '@/components/site/academy'
 import { Reveal } from '@/components/site/reveal'
 import { SectionDivider } from '@/components/site/section-divider'
 import { SectionHeading } from '@/components/site/section-heading'
+import { TournamentSlider } from '@/components/tournaments/tournament-slider'
+import { getPublicTournaments } from '@/lib/db'
 import { faqs } from '@/lib/site'
 import { btn } from '@/lib/ui'
 
 export default async function HomePage() {
   const preview = faqs[0].items.slice(0, 4)
+  const tournaments = await getPublicTournaments()
   return (
     <>
       <Hero />
@@ -26,9 +28,11 @@ export default async function HomePage() {
       <Reveal>
         <RolesGrid />
       </Reveal>
-      <Reveal>
-        <Process />
-      </Reveal>
+      {tournaments.length > 0 && (
+        <Reveal>
+          <TournamentSlider tournaments={tournaments} />
+        </Reveal>
+      )}
       <Reveal>
         <News />
       </Reveal>
