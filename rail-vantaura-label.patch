@@ -1,0 +1,17 @@
+diff --git a/components/site/icon-rail.tsx b/components/site/icon-rail.tsx
+index c7af6f86..f0c0d79b 100644
+--- a/components/site/icon-rail.tsx
++++ b/components/site/icon-rail.tsx
+@@ -205,6 +205,12 @@ export function IconRail() {
+             <RailLink key={item.label} item={item} active={false} vertical />
+           ))}
+         </div>
++
++        {/* Partnered with Vantaura Esports — vertical label at the rail's foot,
++            same as the homepage preview: gold, "Vantaura Esports" muted. */}
++        <span className="mt-4 whitespace-nowrap text-[0.625rem] font-bold uppercase tracking-[0.34em] text-gold [writing-mode:vertical-rl] rotate-180">
++          Partnered with <span className="text-[#b9b2a4]">Vantaura Esports</span>
++        </span>
+       </nav>
+ 
+       {/* Pop-out label: names the homepage section in view. Desktop only;
