@@ -1,0 +1,393 @@
+diff --git a/app/(site)/error.tsx b/app/(site)/error.tsx
+new file mode 100644
+index 00000000..d6b57bca
+--- /dev/null
++++ b/app/(site)/error.tsx
+@@ -0,0 +1,34 @@
++'use client'
++
++import Link from 'next/link'
++import { useEffect } from 'react'
++import { LogoMark } from '@/components/site/logo'
++import { btn } from '@/lib/ui'
++
++// App error page for the site section: a page that failed to load.
++// Offers a retry, plus a way home. Covers app errors only — a full
++// hosting outage still shows the host's own page.
++export default function SiteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
++  useEffect(() => {
++    console.error(error)
++  }, [error])
++
++  return (
++    <main className="flex min-h-[70svh] flex-col items-center justify-center gap-6 px-5 py-24 text-center">
++      <LogoMark className="size-16" />
++      <p className="text-xs font-bold uppercase tracking-[0.3em] text-ember">Something went wrong</p>
++      <h1 className="display max-w-2xl text-[clamp(2.4rem,7vw,4.5rem)]">This page didn&apos;t load.</h1>
++      <p className="max-w-md text-base leading-relaxed text-bone/75">
++        The page hit a problem while loading. Try again, or head back home — the rest of the site is still standing.
++      </p>
++      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
++        <button type="button" onClick={reset} className={btn.primary}>
++          Try again
++        </button>
++        <Link href="/" className={btn.ghost}>
++          Back home
++        </Link>
++      </div>
++    </main>
++  )
++}
+diff --git a/app/(site)/page.tsx b/app/(site)/page.tsx
+index b2e712aa..3a8ff04c 100644
+--- a/app/(site)/page.tsx
++++ b/app/(site)/page.tsx
+@@ -43,13 +43,13 @@ export default async function HomePage() {
+       </Reveal>
+       <SectionDivider />
+       <Reveal>
+-        <div className="bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(201,123,45,0.09),transparent_70%)]">
++        <div id="academy" className="bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(201,123,45,0.09),transparent_70%)]">
+           <Academy showCta />
+         </div>
+       </Reveal>
+       <SectionDivider />
+       <Reveal>
+-        <section className="bg-panel">
++        <section id="faq" className="bg-panel">
+           <div className="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.3fr]">
+             <div className="flex flex-col gap-6">
+               <SectionHeading index="06" eyebrow="Questions" title={<>Quick <span className="text-ember">answers.</span></>}>
+diff --git a/app/globals.css b/app/globals.css
+index 49d70e4e..c1b418c5 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -119,6 +119,13 @@
+   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+ }
+ 
++/* Angled parallelogram for secondary buttons: cut on the left-top and
++   right-bottom edges. Pairs with the pill primary and soft-rounded dark
++   shapes in lib/ui.ts — one small button-shape set, site-wide. */
++@utility clip-slant {
++  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
++}
++
+ @utility text-outline {
+   color: transparent;
+   -webkit-text-stroke: 1.5px currentColor;
+diff --git a/app/not-found.tsx b/app/not-found.tsx
+new file mode 100644
+index 00000000..3fd478bd
+--- /dev/null
++++ b/app/not-found.tsx
+@@ -0,0 +1,28 @@
++import Link from 'next/link'
++import { LogoMark } from '@/components/site/logo'
++import { btn } from '@/lib/ui'
++
++// Branded not-found page: a wrong link, or a page that moved.
++// This covers wrong links and app errors only — a full hosting outage
++// still shows the host's own page.
++export default function NotFound() {
++  return (
++    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-ink px-5 py-24 text-center text-bone">
++      <LogoMark className="size-16" />
++      <p className="text-xs font-bold uppercase tracking-[0.3em] text-ember">404 — Page not found</p>
++      <h1 className="display max-w-2xl text-[clamp(2.4rem,7vw,4.5rem)]">This page turned to ash.</h1>
++      <p className="max-w-md text-base leading-relaxed text-bone/75">
++        The page you&apos;re looking for isn&apos;t here — the link may be wrong, or the page may have moved. Head back home, or go
++        straight to recruitment.
++      </p>
++      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
++        <Link href="/" className={btn.primary}>
++          Back home
++        </Link>
++        <Link href="/recruitment" className={btn.ghost}>
++          Apply to join
++        </Link>
++      </div>
++    </main>
++  )
++}
+diff --git a/components/home/cta-band.tsx b/components/home/cta-band.tsx
+index 3e0788d8..7bf3c1ae 100644
+--- a/components/home/cta-band.tsx
++++ b/components/home/cta-band.tsx
+@@ -5,8 +5,10 @@ import { ArrowRight } from 'lucide-react'
+ // Ember-orange band: hero art faintly visible under a solid ember wash,
+ // white headline, black primary button + white secondary button — the
+ // "Your seat on the roster is waiting." band from the upgrade previews.
++// Shapes match the site-wide button set in lib/ui.ts: pill for the main
++// CTA, soft-rounded for the secondary.
+ const bandBtn =
+-  'clip-cut-sm inline-flex items-center justify-center gap-2.5 px-7 py-4 text-sm font-bold uppercase tracking-[0.18em] transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] active:brightness-95'
++  'inline-flex items-center justify-center gap-2.5 px-7 py-4 text-sm font-bold uppercase tracking-[0.18em] transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] active:brightness-95'
+ 
+ export function CtaBand({
+   title = 'Your seat on the roster is waiting.',
+@@ -16,18 +18,18 @@ export function CtaBand({
+   text?: string
+ }) {
+   return (
+-    <section className="relative isolate overflow-hidden bg-ember">
++    <section id="apply" className="relative isolate overflow-hidden bg-ember">
+       <Image src="/art/recruit-staff.webp" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-20" />
+       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/30 via-transparent to-transparent" />
+       <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-24 md:px-8 md:py-32">
+         <h2 className="display max-w-4xl text-[clamp(2.8rem,8vw,6.5rem)] text-bone">{title}</h2>
+         <p className="max-w-lg text-base text-bone/90 md:text-lg">{text}</p>
+         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+-          <Link href="/recruitment" className={`${bandBtn} bg-ink text-bone`}>
++          <Link href="/recruitment" className={`${bandBtn} rounded-full bg-ink text-bone`}>
+             Apply now
+             <ArrowRight className="size-4" />
+           </Link>
+-          <Link href="/recruitment/status" className={`${bandBtn} bg-bone text-ink`}>
++          <Link href="/recruitment/status" className={`${bandBtn} rounded-xl bg-bone text-ink`}>
+             Check my application
+           </Link>
+         </div>
+diff --git a/components/home/hero.tsx b/components/home/hero.tsx
+index 082cb7c8..da8748e6 100644
+--- a/components/home/hero.tsx
++++ b/components/home/hero.tsx
+@@ -15,7 +15,7 @@ const steps = [
+ 
+ export function Hero({ featuredPosts }: { featuredPosts: BoardPost[] }) {
+   return (
+-    <section className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
++    <section id="top" className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden">
+       <Image
+         src="/art/hero-pharsa.webp"
+         alt="Pharsa in Empress Phoenix splash art from Mobile Legends: Bang Bang"
+diff --git a/components/site/icon-rail.tsx b/components/site/icon-rail.tsx
+index cfdd9a9f..a0e5bc60 100644
+--- a/components/site/icon-rail.tsx
++++ b/components/site/icon-rail.tsx
+@@ -2,6 +2,7 @@
+ 
+ import Link from 'next/link'
+ import { usePathname } from 'next/navigation'
++import { useEffect, useRef, useState } from 'react'
+ import {
+   Camera,
+   CircleHelp,
+@@ -30,29 +31,56 @@ const items: RailItem[] = [
+   { href: '/partners', label: 'Partners', icon: Handshake },
+   { href: '/faq', label: 'FAQ', icon: CircleHelp },
+   { href: '/contact', label: 'Contact', icon: MessageSquareText },
+-  ]
++]
+ 
+ const socials: RailItem[] = [
+   { href: 'https://instagram.com/ashenwings_esp', label: 'Instagram', icon: Camera },
+   { label: 'Discord', icon: MessageCircle, disabled: true, disabledNote: 'Soon' },
+ ]
+ 
++// Homepage sections, in page order. `rail` is the rail item to highlight
++// while that section is in view; `label` is the name the pop-out chip
++// shows beside the rail as you scroll.
++const HOME_SECTIONS = [
++  { id: 'top', rail: '/', label: 'Home' },
++  { id: 'about', rail: '/', label: 'About us' },
++  { id: 'roles', rail: '/', label: 'Open roles' },
++  { id: 'process', rail: '/', label: 'How it works' },
++  { id: 'news', rail: '/', label: 'News' },
++  { id: 'partners', rail: '/partners', label: 'Partners' },
++  { id: 'academy', rail: '/partners', label: 'Academy' },
++  { id: 'faq', rail: '/faq', label: 'Quick answers' },
++  { id: 'apply', rail: '/recruitment', label: 'Apply now' },
++] as const
++
++type Marker = { top: number; height: number; chipLeft: number; chipTop: number }
++
+ function RailLink({ item, active, vertical }: { item: RailItem; active: boolean; vertical: boolean }) {
++  const key = item.href ?? item.label
+   const body = (
+     <>
+       <item.icon className="size-5" />
+       <span className="text-[0.55rem] font-bold uppercase tracking-[0.12em] leading-none">{item.label}</span>
+       {item.disabledNote && <span className="text-[0.5rem] font-bold uppercase tracking-widest text-ember">{item.disabledNote}</span>}
++      {/* Mobile bottom bar: a small gold underline under the active item. */}
++      {!vertical && active && !item.disabled && (
++        <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-ember" />
++      )}
+     </>
+   )
+   const classes = cn(
+-    'flex shrink-0 flex-col items-center justify-center gap-1.5 transition-colors',
++    'relative flex shrink-0 flex-col items-center justify-center gap-1.5 transition-colors',
+     vertical ? 'w-full px-1 py-3' : 'min-w-14 px-3 py-2',
+     item.disabled ? 'cursor-not-allowed text-mute/50' : active ? 'text-ember' : 'text-mute hover:text-bone',
+   )
+   if (item.disabled || !item.href) {
+     return (
+-      <span className={classes} aria-disabled="true" title={item.disabled ? `${item.label} — coming soon` : item.label}>
++      <span
++        data-rail-key={key}
++        className={classes}
++        aria-disabled="true"
++        title={item.disabled ? `${item.label} — coming soon` : item.label}
++      >
+         {body}
+       </span>
+     )
+@@ -60,13 +88,20 @@ function RailLink({ item, active, vertical }: { item: RailItem; active: boolean;
+   const external = item.href.startsWith('http')
+   if (external) {
+     return (
+-      <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} className={classes}>
++      <a
++        data-rail-key={key}
++        href={item.href}
++        target="_blank"
++        rel="noopener noreferrer"
++        aria-label={item.label}
++        className={classes}
++      >
+         {body}
+       </a>
+     )
+   }
+   return (
+-    <Link href={item.href} aria-label={item.label} aria-current={active ? 'page' : undefined} className={classes}>
++    <Link data-rail-key={key} href={item.href} aria-label={item.label} aria-current={active ? 'page' : undefined} className={classes}>
+       {body}
+     </Link>
+   )
+@@ -74,15 +109,91 @@ function RailLink({ item, active, vertical }: { item: RailItem; active: boolean;
+ 
+ export function IconRail() {
+   const pathname = usePathname()
++  const navRef = useRef<HTMLElement>(null)
++  const [section, setSection] = useState<{ rail: string; label: string } | null>(null)
++  const [marker, setMarker] = useState<Marker | null>(null)
++
+   const isActive = (href?: string) => !!href && !href.startsWith('http') && (href === '/' ? pathname === '/' : pathname.startsWith(href))
+ 
++  // Active rail item: the homepage section in view wins on '/', otherwise
++  // the current route decides.
++  const routeActive = items.find((item) => isActive(item.href))?.href
++  const activeKey = section?.rail ?? routeActive
++
++  // Scroll-spy on the homepage only: whichever section crosses the middle
++  // band of the viewport becomes the active one.
++  useEffect(() => {
++    if (pathname !== '/') {
++      setSection(null)
++      return
++    }
++    const watched = HOME_SECTIONS.map((s) => ({ ...s, el: document.getElementById(s.id) })).filter(
++      (s): s is typeof s & { el: HTMLElement } => s.el !== null,
++    )
++    if (watched.length === 0) return
++    const observer = new IntersectionObserver(
++      (entries) => {
++        for (const entry of entries) {
++          if (entry.isIntersecting) {
++            const hit = watched.find((s) => s.el === entry.target)
++            if (hit) setSection({ rail: hit.rail, label: hit.label })
++          }
++        }
++      },
++      { rootMargin: '-40% 0px -55% 0px' },
++    )
++    watched.forEach((s) => observer.observe(s.el))
++    return () => observer.disconnect()
++  }, [pathname])
++
++  // Glide the gold marker (and the pop-out chip) to the active rail item.
++  // The marker is absolute inside the rail; the chip is fixed so it is
++  // never clipped by the rail's own scroll area.
++  useEffect(() => {
++    const measure = () => {
++      const nav = navRef.current
++      if (!nav || !activeKey) {
++        setMarker(null)
++        return
++      }
++      const el = nav.querySelector<HTMLElement>(`[data-rail-key="${CSS.escape(activeKey)}"]`)
++      if (!el) {
++        setMarker(null)
++        return
++      }
++      const navRect = nav.getBoundingClientRect()
++      const top = el.offsetTop
++      setMarker({
++        top,
++        height: el.offsetHeight,
++        chipLeft: navRect.right + 12,
++        chipTop: navRect.top + (top - nav.scrollTop) + el.offsetHeight / 2,
++      })
++    }
++    measure()
++    window.addEventListener('resize', measure)
++    const nav = navRef.current
++    nav?.addEventListener('scroll', measure, { passive: true })
++    return () => {
++      window.removeEventListener('resize', measure)
++      nav?.removeEventListener('scroll', measure)
++    }
++  }, [activeKey])
++
+   return (
+     <>
+       {/* Desktop: fixed rail on the far left, below the header */}
+       <nav
++        ref={navRef}
+         aria-label="Site sections"
+         className="fixed bottom-0 left-0 top-[4.5rem] z-40 hidden w-[4.5rem] flex-col items-center overflow-y-auto border-r border-white/10 bg-ink py-3 md:flex"
+       >
++        {/* Gliding gold marker on the rail's left edge. */}
++        <span
++          aria-hidden="true"
++          className="pointer-events-none absolute left-0 top-0 z-10 w-[3px] rounded-full bg-ember transition-all duration-300 ease-out"
++          style={{ transform: `translateY(${marker?.top ?? 0}px)`, height: marker?.height ?? 0, opacity: marker ? 1 : 0 }}
++        />
+         <div className="flex w-full flex-col items-center">
+           {items.map((item) => (
+             <RailLink key={`${item.label}-${item.href}`} item={item} active={isActive(item.href)} vertical />
+@@ -95,6 +206,18 @@ export function IconRail() {
+         </div>
+       </nav>
+ 
++      {/* Pop-out label: names the homepage section in view. Desktop only;
++          the mobile bottom bar already shows every label. */}
++      {section && marker && (
++        <span
++          aria-hidden="true"
++          className="pointer-events-none fixed z-50 hidden whitespace-nowrap rounded-full border border-ember/40 bg-panel px-3 py-1.5 text-[0.65rem] font-bold uppercase tracking-[0.14em] text-bone shadow-lg transition-all duration-300 md:block"
++          style={{ left: marker.chipLeft, top: marker.chipTop, transform: 'translateY(-50%)' }}
++        >
++          {section.label}
++        </span>
++      )}
++
+       {/* Mobile: bottom bar with horizontal scroll */}
+       <nav
+         aria-label="Site sections"
+diff --git a/lib/ui.ts b/lib/ui.ts
+index 069e555d..72921f68 100644
+--- a/lib/ui.ts
++++ b/lib/ui.ts
+@@ -1,10 +1,15 @@
++// Button shapes — one small consistent set, site-wide.
++// primary = main CTA: full pill / capsule.
++// ghost = secondary: angled parallelogram (clip-slant).
++// dark = the rest: soft-rounded corners.
++// Press states (active scale/brightness) and hover lift are shared by all.
+ const base =
+-  'clip-cut-sm inline-flex items-center justify-center gap-2.5 px-7 py-4 text-sm font-bold uppercase tracking-[0.18em] transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] active:brightness-90 disabled:pointer-events-none disabled:opacity-50'
++  'inline-flex items-center justify-center gap-2.5 px-7 py-4 text-sm font-bold uppercase tracking-[0.18em] transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] active:brightness-90 disabled:pointer-events-none disabled:opacity-50'
+ 
+ export const btn = {
+-  primary: `${base} bg-ember text-ink hover:bg-ember-soft`,
+-  ghost: `${base} bg-white/10 text-bone hover:bg-white/20`,
+-  dark: `${base} bg-ink text-bone hover:bg-panel-2`,
++  primary: `${base} rounded-full bg-ember text-ink hover:bg-ember-soft`,
++  ghost: `${base} clip-slant bg-white/10 text-bone hover:bg-white/20`,
++  dark: `${base} rounded-xl bg-ink text-bone hover:bg-panel-2`,
+ }
+ 
+ export const eyebrow = 'text-xs font-bold uppercase tracking-[0.3em] text-ember'
