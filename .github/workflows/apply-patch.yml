@@ -1,0 +1,28 @@
+name: Apply patch
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apply-patch.yml'
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: security-fixes
+      - name: Apply patch
+        run: |
+          git apply security-fixes.patch
+          rm security-fixes.patch
+          rm .github/workflows/apply-patch.yml
+          git config user.name "aloocodesytvv"
+          git config user.email "khaogealoo780@gmail.com"
+          git add -A
+          git commit -m "Security fixes: rate limits, tournament registration race, Next.js bump, fail-closed session secret"
+          git push
