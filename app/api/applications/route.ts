@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ensureSchema, getSql, trackingCode, type ApplicationRow } from '@/lib/db'
 import { sendApplicationToDiscord } from '@/lib/discord'
+import { clientIp, isOverLimit, recordHit } from '@/lib/rate-limit'
 import { cleanApplication, validateApplication } from '@/lib/validation'
 
 export async function POST(request: Request) {
@@ -16,6 +17,15 @@ export async function POST(request: Request) {
 
   const errors = validateApplication(input)
   if (Object.keys(errors).length) return NextResponse.json({ ok: false, errors }, { status: 422 })
+
+  // Rate limit: at most 5 applications per IP per hour — the board already
+  // has this lock, the applications form had none, so one script rotating
+  // emails could submit forever (each one = a DB row + a Discord embed).
+  const ip = clientIp(request)
+  if (isOverLimit(`applications:${ip}`, 5, 60 * 60 * 1000)) {
+    return NextResponse.json({ ok: false, error: 'You have sent several applications recently. Please wait a little before sending another.' }, { status: 429 })
+  }
+  recordHit(`applications:${ip}`)
 
   try {
     await ensureSchema()

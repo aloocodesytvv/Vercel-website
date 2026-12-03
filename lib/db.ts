@@ -260,6 +260,18 @@ export function ensureSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )`
       await sql`CREATE INDEX IF NOT EXISTS tournament_registrations_tournament_idx ON tournament_registrations (tournament_id, created_at DESC)`
+      // One team name per tournament, enforced by the database itself — the
+      // duplicate check in the registration route can be raced by two
+      // simultaneous submits. Wrapped in a DO block so that, if a database
+      // somehow already holds duplicate team names, the index creation fails
+      // softly instead of breaking ensureSchema (and the whole site) on
+      // every cold start.
+      await sql`DO $$ BEGIN
+        CREATE UNIQUE INDEX IF NOT EXISTS tournament_registrations_team_unique_idx
+          ON tournament_registrations (tournament_id, LOWER(team_name));
+      EXCEPTION WHEN unique_violation THEN
+        RAISE NOTICE 'tournament_registrations has duplicate team names; unique index skipped';
+      END $$`
     })().catch((error) => {
       ready = null
       throw error
@@ -413,8 +425,20 @@ export async function getPublicTournaments(): Promise<PublicTournament[]> {
 }
 
 export async function getPublicTournament(id: number): Promise<PublicTournament | null> {
-  const all = await getPublicTournaments()
-  return all.find((tournament) => tournament.id === id) ?? null
+  try {
+    await ensureSchema()
+    const sql = getSql()
+    const rows = (await sql`SELECT t.*, COALESCE(COUNT(r.id), 0)::int AS filled
+      FROM tournaments t
+      LEFT JOIN tournament_registrations r ON r.tournament_id = t.id
+      WHERE t.id = ${id}
+      GROUP BY t.id`) as (TournamentRow & { filled: number })[]
+    const row = rows[0]
+    return row ? toPublicTournament(row) : null
+  } catch (error) {
+    console.error('[tournaments] failed to load for render', error)
+    return null
+  }
 }
 
 // Server-side board list for the board page and the homepage slider, so the

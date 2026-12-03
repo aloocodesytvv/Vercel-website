@@ -25,7 +25,13 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     await new Promise((resolve) => setTimeout(resolve, 800))
     return { error: 'Incorrect password.' }
   }
-  await createSession()
+  try {
+    await createSession()
+  } catch {
+    // The session secret is missing — admin login is refused rather than
+    // falling back to a weaker signing key (see lib/auth.ts).
+    return { error: 'Admin session secret is not configured. Add ADMIN_SESSION_SECRET in project Vars.' }
+  }
   redirect('/admin')
 }
 

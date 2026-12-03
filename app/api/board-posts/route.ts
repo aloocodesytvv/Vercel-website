@@ -6,6 +6,14 @@ import { clientIp, isOverLimit, recordHit } from '@/lib/rate-limit'
 import { cleanBoardPost, validateBoardPost } from '@/lib/validation'
 
 export async function GET(request: Request) {
+  // Generous limit — 60 requests per minute per IP. A real visitor never
+  // gets near it, but without any limit this route (a function invocation +
+  // a DB query on every call) is the cheapest thing to hammer to burn the
+  // free monthly allowances.
+  const ip = clientIp(request)
+  if (isOverLimit(`board-get:${ip}`, 60, 60 * 1000)) {
+    return NextResponse.json({ ok: false, error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+  }
   const params = new URL(request.url).searchParams
   const category = params.get('category') ?? ''
   const featuredOnly = params.get('featured') === '1'

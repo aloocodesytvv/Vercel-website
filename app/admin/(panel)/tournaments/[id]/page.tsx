@@ -28,7 +28,7 @@ export default async function AdminTournamentDetailPage({
   const tournament = rows[0]
   if (!tournament) notFound()
   const registrations = (await sql`SELECT * FROM tournament_registrations
-    WHERE tournament_id = ${tournamentId} ORDER BY created_at DESC`) as TournamentRegistrationRow[]
+    WHERE tournament_id = ${tournamentId} ORDER BY created_at DESC LIMIT 500`) as TournamentRegistrationRow[]
 
   const initial = {
     id: tournament.id,
