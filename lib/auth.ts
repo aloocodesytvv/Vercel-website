@@ -6,13 +6,19 @@ const COOKIE = 'aw_admin'
 const MAX_AGE = 60 * 60 * 24 * 7
 
 const secretKey = () => {
-  const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD
-  return secret ? createHash('sha256').update(`aw-session:${secret}`).digest() : null
+  // Fail closed: if ADMIN_SESSION_SECRET is not set, admin sessions cannot
+  // be signed or verified at all. It used to fall back to deriving the key
+  // from ADMIN_PASSWORD, which meant a weak password also meant forgeable
+  // admin sessions. The secret is set in Vercel, so this path should never
+  // trigger in production — and if it ever does, admin login simply stops
+  // working instead of silently weakening.
+  const secret = process.env.ADMIN_SESSION_SECRET
+  if (!secret) throw new Error('Admin session secret is not configured')
+  return createHash('sha256').update(`aw-session:${secret}`).digest()
 }
 
 const sign = (value: string) => {
   const key = secretKey()
-  if (!key) throw new Error('Admin is not configured')
   return createHmac('sha256', key).update(value).digest('base64url')
 }
 
@@ -50,9 +56,15 @@ export async function isAdmin() {
   if (!token) return false
   const [expires, signature] = token.split('.')
   if (!expires || !signature || Number(expires) < Date.now()) return false
-  const expected = Buffer.from(sign(expires))
-  const actual = Buffer.from(signature)
-  return expected.length === actual.length && timingSafeEqual(expected, actual)
+  try {
+    const expected = Buffer.from(sign(expires))
+    const actual = Buffer.from(signature)
+    return expected.length === actual.length && timingSafeEqual(expected, actual)
+  } catch {
+    // Signing failed (e.g. the session secret is missing) — fail closed:
+    // treat the visitor as not-admin instead of crashing the page.
+    return false
+  }
 }
 
 export async function requireAdmin() {

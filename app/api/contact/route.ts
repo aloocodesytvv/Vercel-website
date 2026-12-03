@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ensureSchema, getSql, type MessageRow } from '@/lib/db'
 import { sendMessageToDiscord } from '@/lib/discord'
+import { clientIp, isOverLimit, recordHit } from '@/lib/rate-limit'
 import { cleanContact, validateContact } from '@/lib/validation'
 
 export async function POST(request: Request) {
@@ -12,6 +13,14 @@ export async function POST(request: Request) {
 
   const errors = validateContact(input)
   if (Object.keys(errors).length) return NextResponse.json({ ok: false, errors }, { status: 422 })
+
+  // Rate limit: at most 5 messages per IP per hour — the old check counted
+  // per email only, so rotating the email field bypassed it entirely.
+  const ip = clientIp(request)
+  if (isOverLimit(`contact:${ip}`, 5, 60 * 60 * 1000)) {
+    return NextResponse.json({ ok: false, error: 'You have sent several messages recently. Please wait a little before sending another.' }, { status: 429 })
+  }
+  recordHit(`contact:${ip}`)
 
   try {
     await ensureSchema()
